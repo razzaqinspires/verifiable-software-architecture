@@ -3,16 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  canonicalJson,
-  createAttestation,
-  generateSigningKeyPair,
-  signAttestation,
-  sha256,
-  snapshotDirectory,
-  verifyAttestation,
-  verifySignedAttestation,
-} from '../src/core.js';
+import { canonicalJson, createAttestation, generateSigningKeyPair, signAttestation, sha256, snapshotDirectory, verifyAttestation, verifySignedAttestation } from '../src/core.js';
 
 async function fixture(fn) {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'vsa-'));
@@ -127,13 +118,9 @@ test('legacy v0.1 unsigned attestation remains verifiable', () => fixture(async 
   const digest = sha256(Buffer.from(content));
   const entries = [{ path: 'legacy.txt', sha256: digest, size: Buffer.byteLength(content) }];
   const legacy = {
-    format: 'vsa-attestation/v1',
-    algorithm: 'sha256',
-    subject: '.',
-    createdAt: '2026-01-01T00:00:00.000Z',
-    fileCount: 1,
-    rootDigest: sha256(`${digest} ${Buffer.byteLength(content)} legacy.txt\n`),
-    entries,
+    format: 'vsa-attestation/v1', algorithm: 'sha256', subject: '.',
+    createdAt: '2026-01-01T00:00:00.000Z', fileCount: 1,
+    rootDigest: sha256(`${digest} ${Buffer.byteLength(content)} legacy.txt\n`), entries,
   };
   await mkdir(path.join(directory, '.vsa'));
   await writeFile(path.join(directory, '.vsa/attestation.json'), JSON.stringify(legacy));
@@ -146,4 +133,12 @@ test('symbolic links are rejected rather than followed', () => fixture(async (di
   await writeFile(path.join(directory, 'target.txt'), 'target');
   await symlink(path.join(directory, 'target.txt'), path.join(directory, 'link.txt'));
   await assert.rejects(() => snapshotDirectory(directory), /Symbolic links are not supported/);
+}));
+
+test('refuses to sign an attestation after source drift', () => fixture(async (directory) => {
+  await writeFile(path.join(directory, 'app.js'), 'before');
+  await createAttestation(directory);
+  const keys = await generateSigningKeyPair(path.join(directory, '.vsa/keys'));
+  await writeFile(path.join(directory, 'app.js'), 'after');
+  await assert.rejects(() => signAttestation(directory, keys.privateKeyPath), /Source tree does not match the attestation/);
 }));

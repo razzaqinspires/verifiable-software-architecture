@@ -1,18 +1,8 @@
 import {
-  createHash,
-  createPrivateKey,
-  createPublicKey,
-  generateKeyPairSync,
-  sign as cryptoSign,
-  verify as cryptoVerify,
+  createHash, createPrivateKey, createPublicKey, generateKeyPairSync,
+  sign as cryptoSign, verify as cryptoVerify,
 } from 'node:crypto';
-import {
-  lstat,
-  mkdir,
-  readFile,
-  readdir,
-  writeFile,
-} from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export const LEGACY_FORMAT = 'vsa-attestation/v1';
@@ -43,11 +33,10 @@ function rootDigestV2(entries) {
   hash.update(uint64(entries.length));
   for (const entry of entries) {
     const filePath = Buffer.from(entry.path, 'utf8');
-    const digest = Buffer.from(entry.sha256, 'hex');
     hash.update(uint64(filePath.length));
     hash.update(filePath);
     hash.update(uint64(entry.size));
-    hash.update(digest);
+    hash.update(Buffer.from(entry.sha256, 'hex'));
   }
   return hash.digest('hex');
 }
@@ -65,23 +54,15 @@ async function collectFiles(root, relative = '') {
   const entries = await readdir(directory, { withFileTypes: true });
   entries.sort((a, b) => compareUtf8(a.name, b.name));
   const files = [];
-
   for (const entry of entries) {
     if (!relative && EXCLUDED.has(entry.name)) continue;
     const rel = relative ? `${relative}/${entry.name}` : entry.name;
     const full = path.join(root, ...rel.split('/'));
     const info = await lstat(full);
-
-    if (info.isSymbolicLink()) {
-      throw new Error(`Symbolic links are not supported: ${rel}`);
-    }
-    if (info.isDirectory()) {
-      files.push(...await collectFiles(root, rel));
-    } else if (info.isFile()) {
-      files.push(rel);
-    } else {
-      throw new Error(`Unsupported filesystem entry (not a regular file or directory): ${rel}`);
-    }
+    if (info.isSymbolicLink()) throw new Error(`Symbolic links are not supported: ${rel}`);
+    if (info.isDirectory()) files.push(...await collectFiles(root, rel));
+    else if (info.isFile()) files.push(rel);
+    else throw new Error(`Unsupported filesystem entry (not a regular file or directory): ${rel}`);
   }
   return files;
 }
@@ -90,7 +71,6 @@ export async function snapshotDirectory(directory) {
   const root = path.resolve(directory);
   const paths = await collectFiles(root);
   const entries = [];
-
   for (const filePath of paths) {
     const content = await readFile(path.join(root, ...filePath.split('/')));
     entries.push({ path: filePath, sha256: sha256(content), size: content.byteLength });
@@ -103,14 +83,9 @@ export async function createAttestation(directory, output = '.vsa/attestation.js
   const root = path.resolve(directory);
   const snapshot = await snapshotDirectory(root);
   const attestation = {
-    format: FORMAT,
-    hashSpec: TREE_HASH_SPEC,
-    algorithm: 'sha256',
-    subject: '.',
-    createdAt: new Date().toISOString(),
-    fileCount: snapshot.entries.length,
-    rootDigest: snapshot.rootDigest,
-    entries: snapshot.entries,
+    format: FORMAT, hashSpec: TREE_HASH_SPEC, algorithm: 'sha256', subject: '.',
+    createdAt: new Date().toISOString(), fileCount: snapshot.entries.length,
+    rootDigest: snapshot.rootDigest, entries: snapshot.entries,
   };
   const destination = path.resolve(root, output);
   await mkdir(path.dirname(destination), { recursive: true });
@@ -119,9 +94,7 @@ export async function createAttestation(directory, output = '.vsa/attestation.js
 }
 
 function exactKeys(value, expected, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${label} must be a JSON object`);
-  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${label} must be a JSON object`);
   const actual = Object.keys(value).sort();
   const wanted = [...expected].sort();
   if (actual.length !== wanted.length || actual.some((key, index) => key !== wanted[index])) {
@@ -148,9 +121,7 @@ function validateEntry(entry, index) {
 }
 
 function validateAttestation(attestation, { allowLegacy = true } = {}) {
-  if (!attestation || typeof attestation !== 'object' || Array.isArray(attestation)) {
-    throw new Error('Attestation must be a JSON object');
-  }
+  if (!attestation || typeof attestation !== 'object' || Array.isArray(attestation)) throw new Error('Attestation must be a JSON object');
   if (attestation.format === FORMAT) {
     exactKeys(attestation, ['format', 'hashSpec', 'algorithm', 'subject', 'createdAt', 'fileCount', 'rootDigest', 'entries'], 'attestation');
     if (attestation.hashSpec !== TREE_HASH_SPEC || attestation.algorithm !== 'sha256' || attestation.subject !== '.') {
@@ -158,25 +129,15 @@ function validateAttestation(attestation, { allowLegacy = true } = {}) {
     }
   } else if (allowLegacy && attestation.format === LEGACY_FORMAT) {
     exactKeys(attestation, ['format', 'algorithm', 'subject', 'createdAt', 'fileCount', 'rootDigest', 'entries'], 'legacy attestation');
-    if (attestation.algorithm !== 'sha256' || attestation.subject !== '.') {
-      throw new Error('Unsupported legacy attestation algorithm or subject');
-    }
-  } else {
-    throw new Error('Unsupported attestation format');
-  }
+    if (attestation.algorithm !== 'sha256' || attestation.subject !== '.') throw new Error('Unsupported legacy attestation algorithm or subject');
+  } else throw new Error('Unsupported attestation format');
 
   if (typeof attestation.createdAt !== 'string' || !Number.isFinite(Date.parse(attestation.createdAt))) {
     throw new Error('Attestation createdAt must be a valid date string');
   }
-  if (!Number.isSafeInteger(attestation.fileCount) || attestation.fileCount < 0) {
-    throw new Error('Attestation fileCount must be a non-negative safe integer');
-  }
-  if (typeof attestation.rootDigest !== 'string' || !HEX_256.test(attestation.rootDigest)) {
-    throw new Error('Attestation rootDigest must be a lowercase SHA-256 hex digest');
-  }
-  if (!Array.isArray(attestation.entries) || attestation.entries.length !== attestation.fileCount) {
-    throw new Error('Attestation entries length does not match fileCount');
-  }
+  if (!Number.isSafeInteger(attestation.fileCount) || attestation.fileCount < 0) throw new Error('Attestation fileCount must be a non-negative safe integer');
+  if (typeof attestation.rootDigest !== 'string' || !HEX_256.test(attestation.rootDigest)) throw new Error('Attestation rootDigest must be a lowercase SHA-256 hex digest');
+  if (!Array.isArray(attestation.entries) || attestation.entries.length !== attestation.fileCount) throw new Error('Attestation entries length does not match fileCount');
 
   let previous;
   const seen = new Set();
@@ -186,25 +147,19 @@ function validateAttestation(attestation, { allowLegacy = true } = {}) {
     if (seen.has(entry.path)) throw new Error(`Duplicate attestation path: ${entry.path}`);
     seen.add(entry.path);
     if (previous !== undefined) {
-      const compare = attestation.format === FORMAT
-        ? compareUtf8(previous, entry.path)
-        : previous.localeCompare(entry.path, 'en');
+      const compare = attestation.format === FORMAT ? compareUtf8(previous, entry.path) : previous.localeCompare(entry.path, 'en');
       if (compare >= 0) throw new Error('Attestation entries must be strictly sorted by path');
     }
     previous = entry.path;
   }
-
-  const calculated = attestation.format === FORMAT
-    ? rootDigestV2(attestation.entries)
-    : rootDigestV1(attestation.entries);
+  const calculated = attestation.format === FORMAT ? rootDigestV2(attestation.entries) : rootDigestV1(attestation.entries);
   if (calculated !== attestation.rootDigest) throw new Error('Attestation rootDigest does not match its entries');
   return attestation;
 }
 
 async function readJson(filePath, label) {
-  try {
-    return JSON.parse(await readFile(filePath, 'utf8'));
-  } catch (error) {
+  try { return JSON.parse(await readFile(filePath, 'utf8')); }
+  catch (error) {
     if (error instanceof SyntaxError) throw new Error(`${label} is not valid JSON: ${error.message}`);
     throw error;
   }
@@ -217,29 +172,16 @@ export async function verifyAttestation(directory, attestationPath = '.vsa/attes
   const currentRoot = attestation.format === FORMAT ? current.rootDigest : rootDigestV1(current.entries);
   const expected = new Map(attestation.entries.map((entry) => [entry.path, entry]));
   const actual = new Map(current.entries.map((entry) => [entry.path, entry]));
-  const changed = [];
-  const missing = [];
-  const added = [];
-
+  const changed = [], missing = [], added = [];
   for (const [filePath, oldEntry] of expected) {
     const newEntry = actual.get(filePath);
     if (!newEntry) missing.push(filePath);
     else if (newEntry.sha256 !== oldEntry.sha256 || newEntry.size !== oldEntry.size) changed.push(filePath);
   }
   for (const filePath of actual.keys()) if (!expected.has(filePath)) added.push(filePath);
-
-  const valid = attestation.rootDigest === currentRoot
-    && attestation.fileCount === current.entries.length
+  const valid = attestation.rootDigest === currentRoot && attestation.fileCount === current.entries.length
     && changed.length === 0 && missing.length === 0 && added.length === 0;
-  return {
-    valid,
-    format: attestation.format,
-    expectedRootDigest: attestation.rootDigest,
-    actualRootDigest: currentRoot,
-    changed,
-    missing,
-    added,
-  };
+  return { valid, format: attestation.format, expectedRootDigest: attestation.rootDigest, actualRootDigest: currentRoot, changed, missing, added };
 }
 
 export function canonicalJson(value) {
@@ -264,17 +206,14 @@ function signingBytes(payload) {
 
 function keyFingerprint(publicKey) {
   if (publicKey.asymmetricKeyType !== 'ed25519') throw new Error('Key must be Ed25519');
-  const der = publicKey.export({ type: 'spki', format: 'der' });
-  return sha256(der);
+  return sha256(publicKey.export({ type: 'spki', format: 'der' }));
 }
 
 async function assertDoesNotExist(filePath) {
   try {
     await lstat(filePath);
     throw new Error(`Refusing to overwrite existing key file: ${filePath}`);
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 
 export async function generateSigningKeyPair(outputDirectory) {
@@ -284,14 +223,12 @@ export async function generateSigningKeyPair(outputDirectory) {
   const publicKeyPath = path.join(directory, 'ed25519-public.pem');
   await assertDoesNotExist(privateKeyPath);
   await assertDoesNotExist(publicKeyPath);
-
   const { privateKey, publicKey } = generateKeyPairSync('ed25519');
   const privatePem = privateKey.export({ type: 'pkcs8', format: 'pem' });
   const publicPem = publicKey.export({ type: 'spki', format: 'pem' });
   await writeFile(privateKeyPath, privatePem, { flag: 'wx', mode: 0o600 });
-  try {
-    await writeFile(publicKeyPath, publicPem, { flag: 'wx', mode: 0o644 });
-  } catch (error) {
+  try { await writeFile(publicKeyPath, publicPem, { flag: 'wx', mode: 0o644 }); }
+  catch (error) {
     const { unlink } = await import('node:fs/promises');
     await unlink(privateKeyPath).catch(() => {});
     throw error;
@@ -304,21 +241,23 @@ export async function signAttestation(directory, privateKeyPath, options = {}) {
   const input = path.resolve(root, options.attestationPath ?? '.vsa/attestation.json');
   const output = path.resolve(root, options.outputPath ?? '.vsa/signed-attestation.json');
   const payload = validateAttestation(await readJson(input, 'Attestation'), { allowLegacy: false });
+  const current = await snapshotDirectory(root);
+  const sourceMatches = payload.rootDigest === current.rootDigest
+    && payload.fileCount === current.entries.length
+    && payload.entries.length === current.entries.length
+    && payload.entries.every((entry, index) => {
+      const measured = current.entries[index];
+      return measured && measured.path === entry.path && measured.sha256 === entry.sha256 && measured.size === entry.size;
+    });
+  if (!sourceMatches) throw new Error('Source tree does not match the attestation; run attest again before signing');
   const privateKey = createPrivateKey(await readFile(path.resolve(privateKeyPath)));
   if (privateKey.asymmetricKeyType !== 'ed25519') throw new Error('Signing key must be Ed25519');
   const publicKey = createPublicKey(privateKey);
   const keyId = keyFingerprint(publicKey);
   const signature = cryptoSign(null, signingBytes(payload), privateKey);
   const envelope = {
-    format: SIGNED_FORMAT,
-    signatureSpec: SIGNATURE_SPEC,
-    payload,
-    signature: {
-      algorithm: 'Ed25519',
-      keyId,
-      encoding: 'base64',
-      value: signature.toString('base64'),
-    },
+    format: SIGNED_FORMAT, signatureSpec: SIGNATURE_SPEC, payload,
+    signature: { algorithm: 'Ed25519', keyId, encoding: 'base64', value: signature.toString('base64') },
   };
   await mkdir(path.dirname(output), { recursive: true });
   await writeFile(output, `${JSON.stringify(envelope, null, 2)}\n`, { mode: 0o644 });
@@ -330,49 +269,31 @@ export async function verifySignedAttestation(directory, trustedPublicKeyPath, o
   const envelopePath = path.resolve(root, options.attestationPath ?? '.vsa/signed-attestation.json');
   const envelope = await readJson(envelopePath, 'Signed attestation');
   exactKeys(envelope, ['format', 'signatureSpec', 'payload', 'signature'], 'signed attestation');
-  if (envelope.format !== SIGNED_FORMAT || envelope.signatureSpec !== SIGNATURE_SPEC) {
-    throw new Error('Unsupported signed-attestation format or signature specification');
-  }
+  if (envelope.format !== SIGNED_FORMAT || envelope.signatureSpec !== SIGNATURE_SPEC) throw new Error('Unsupported signed-attestation format or signature specification');
   const payload = validateAttestation(envelope.payload, { allowLegacy: false });
   exactKeys(envelope.signature, ['algorithm', 'keyId', 'encoding', 'value'], 'signature');
-  if (envelope.signature.algorithm !== 'Ed25519' || envelope.signature.encoding !== 'base64') {
-    throw new Error('Unsupported signature algorithm or encoding');
-  }
-  if (typeof envelope.signature.keyId !== 'string' || !HEX_256.test(envelope.signature.keyId)) {
-    throw new Error('Signature keyId must be a lowercase SHA-256 fingerprint');
-  }
-  if (typeof envelope.signature.value !== 'string' || !BASE64.test(envelope.signature.value)) {
-    throw new Error('Signature value is not canonical base64');
-  }
+  if (envelope.signature.algorithm !== 'Ed25519' || envelope.signature.encoding !== 'base64') throw new Error('Unsupported signature algorithm or encoding');
+  if (typeof envelope.signature.keyId !== 'string' || !HEX_256.test(envelope.signature.keyId)) throw new Error('Signature keyId must be a lowercase SHA-256 fingerprint');
+  if (typeof envelope.signature.value !== 'string' || !BASE64.test(envelope.signature.value)) throw new Error('Signature value is not canonical base64');
   const signatureBytes = Buffer.from(envelope.signature.value, 'base64');
-  if (signatureBytes.length !== 64 || signatureBytes.toString('base64') !== envelope.signature.value) {
-    throw new Error('Ed25519 signature must be exactly 64 bytes encoded as canonical base64');
-  }
+  if (signatureBytes.length !== 64 || signatureBytes.toString('base64') !== envelope.signature.value) throw new Error('Ed25519 signature must be exactly 64 bytes encoded as canonical base64');
 
   const trustedPublicKey = createPublicKey(await readFile(path.resolve(trustedPublicKeyPath)));
   const trustedKeyId = keyFingerprint(trustedPublicKey);
-  if (trustedKeyId !== envelope.signature.keyId) {
-    throw new Error(`Untrusted signing key: expected fingerprint ${envelope.signature.keyId}, received ${trustedKeyId}`);
-  }
+  if (trustedKeyId !== envelope.signature.keyId) throw new Error(`Untrusted signing key: expected fingerprint ${envelope.signature.keyId}, received ${trustedKeyId}`);
   const signatureValid = cryptoVerify(null, signingBytes(payload), trustedPublicKey, signatureBytes);
   if (!signatureValid) throw new Error('Ed25519 signature verification failed');
 
   const content = await snapshotDirectory(root);
-  const contentValid = payload.rootDigest === content.rootDigest
-    && payload.fileCount === content.entries.length
+  const contentValid = payload.rootDigest === content.rootDigest && payload.fileCount === content.entries.length
     && payload.entries.length === content.entries.length
     && payload.entries.every((entry, index) => {
       const current = content.entries[index];
       return current && current.path === entry.path && current.sha256 === entry.sha256 && current.size === entry.size;
     });
-
   return {
-    valid: signatureValid && contentValid,
-    signatureValid,
-    contentValid,
-    keyId: trustedKeyId,
-    expectedRootDigest: payload.rootDigest,
-    actualRootDigest: content.rootDigest,
+    valid: signatureValid && contentValid, signatureValid, contentValid, keyId: trustedKeyId,
+    expectedRootDigest: payload.rootDigest, actualRootDigest: content.rootDigest,
     changed: content.entries.filter((current) => {
       const expected = payload.entries.find((entry) => entry.path === current.path);
       return expected && (expected.sha256 !== current.sha256 || expected.size !== current.size);
