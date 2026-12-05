@@ -55,3 +55,13 @@ Implemented prototype scope:
 
 Limitations: lexical scanning only; computed imports, TypeScript path aliases, package export maps and runtime loading are not resolved. Unassigned source files are reported separately and are not violations by default.
 
+
+## v1.0 — Independent verification release
+
+Exit criteria:
+- Published versioned format specifications and test vectors.
+- Independent verifier implementation or conformance harness.
+- Reviewed trust-store, key-revocation and provenance-signing semantics.
+- Security review of key handling and filesystem collection.
+- Interoperability tests against supported SBOM and attestation standards.
+- Clear claim matrix showing implemented, tested and explicitly unsupported capabilities.

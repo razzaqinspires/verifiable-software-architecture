@@ -142,8 +142,6 @@ The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format.
 | v0.4 | Build invocation, materials, artifacts, npm dependency evidence and SBOM adapters | Implemented prototype |
 | v0.5 | Streaming artifact hashing and deterministic comparison of independent build records | Implemented prototype |
 | v0.6 | Declarative architecture policy and dependency graph verification | Implemented prototype |
-| v0.5 | Reproducible-build comparison and stronger filesystem snapshot semantics | Planned |
-| v0.6 | Declarative architecture constraints and policy evaluation | Planned |
 | v1.0 | Portable independent verifier, conformance suite, audited format specification | Planned |
 
 ## Research principles

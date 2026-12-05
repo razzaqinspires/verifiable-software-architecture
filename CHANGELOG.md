@@ -10,8 +10,6 @@
 - Added regression tests for clean graphs, forbidden edges, cycles, forbidden packages and invalid policies.
 - Documented lexical scanner limitations and non-claims.
 
-# Changelog
-
 ## 0.5.0 — Reproducible Build & Deterministic Artifact Verification
 
 - Added streaming SHA-256 artifact hashing through file handles with file identity and mutation checks.
