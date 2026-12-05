@@ -81,6 +81,10 @@ The CLI is a thin interface over the core. Verification failure returns a non-ze
 
 The unsigned verifier accepts legacy v0.1 `vsa-attestation/v1` records. The v0.2 signer refuses to sign legacy payloads. New records use the length-prefixed v2 digest specification.
 
-## 6. Current implementation limits
+## 6. v0.3 local trust-store path
+
+The local trust store records a public-key PEM, SHA-256 SPKI fingerprint, operator label, registration timestamp, status, and optional revocation timestamp. Every read reparses the key and recomputes its fingerprint. The verifier selects only an active entry whose key ID matches the signed envelope. Writes use a temporary file followed by rename. The store is not cryptographically signed or synchronized and cannot defend against a privileged local attacker; operators must protect its permissions and backups. Revocation applies only to that local store.
+
+## 7. Current implementation limits
 
 Filesystem traversal is not a race-free snapshot: a hostile process may change files while they are being read. The implementation reads each file into memory. Symlinks and special files are rejected, but full descriptor-relative traversal and snapshot isolation are not implemented. Key files are unencrypted PEM; file mode restrictions are best effort and platform dependent. See [Threat Model](THREAT_MODEL.md).

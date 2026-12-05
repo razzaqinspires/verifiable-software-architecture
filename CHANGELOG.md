@@ -1,23 +1,17 @@
 # Changelog
 
-## 0.2.0 — 2026-12-05
+## 0.3.0 — Local Trust Store & Key Lifecycle
 
-### Added
-- Ed25519 key-pair generation, signing, and explicit trusted-public-key verification.
-- Signed-attestation envelope with SHA-256 SPKI key fingerprint.
-- Domain-separated signature input and deterministic VSA canonical JSON profile.
-- Length-prefixed, domain-separated tree digest.
-- Strict schema and entry validation.
-- Legacy v0.1 attestation verification.
-- Concept index, formal model, cryptographic trust specification, bug register, and expanded architecture documentation.
+- Added versioned local trust-store schema.
+- Added key registration, listing, and revocation commands.
+- Added signed verification using active trust-store entries.
+- Recompute SPKI fingerprints on every trust-store read.
+- Added duplicate-key rejection and temporary-file replacement.
+- Added regression tests for trust registration, revocation, and fingerprint tampering.
+- Deferred build provenance to a separately specified milestone.
 
-### Fixed
-- Ambiguous delimiter-based tree-digest record encoding in the new format.
-- Locale-dependent path ordering in the new format.
-- Missing checks for duplicate entries and internally inconsistent root digests.
-- Incomplete Apache License 2.0 file; complete canonical text is now included.
+## 0.2.0 — Ed25519 Cryptographic Trust Layer
 
-### Security notes
-- v0.2 key files are unencrypted PEM; private key storage remains the operator's responsibility.
-- The verifier requires an independently trusted public-key path.
-- Filesystem scanning is not race-free; build and deployment provenance are not yet included.
+- Added Ed25519 signatures and explicit public-key trust.
+- Added strict attestation validation and length-prefixed tree digest.
+- Added legacy v0.1 unsigned verification compatibility.

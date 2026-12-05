@@ -6,11 +6,11 @@ authors:
   - family-names: Razzaq
     given-names: Arifi
     affiliation: Independent Research
-version: 0.2.0
+version: 0.3.0
 date-released: 2026-12-05
 license: Apache-2.0
 repository-code: "https://github.com/razzaqinspires/verifiable-software-architecture"
-abstract: "An independent research engine for verifiable software integrity evidence using deterministic SHA-256 inventories and Ed25519 signed attestations."
+abstract: "An independent research engine for verifiable software integrity evidence using deterministic SHA-256 inventories, Ed25519 signed attestations, and a local key trust store."
 keywords:
   - software integrity
   - software supply chain

@@ -16,20 +16,25 @@ Implemented in this release:
 - Signed content verification and legacy v0.1 read compatibility.
 - Negative tests and updated CI matrix.
 
-## v0.3 — Trust policy and build provenance
+## v0.3 — Local trust store and key lifecycle
+
+Implemented in this release:
+
+- Versioned local trust-store format with strict schema validation.
+- Public-key registration with operator-supplied labels.
+- Active and revoked key states with timestamps.
+- Signed verification using an active trust-store entry.
+- Public-key fingerprint revalidation on every trust-store read.
+- Duplicate-key rejection and temporary-file replacement.
+
+Deferred: signed/synchronized trust bundles, automated expiration, and build provenance. Build provenance requires a separately specified execution-capture and materials/artifact-binding design; it is not claimed in v0.3.
+
+## v0.4 — Build provenance and dependency evidence
 
 Proposed work:
 
-- Versioned local trust-store format with explicit trust decisions.
-- Key lifecycle records, rotation procedure, revocation, and expiration policy.
-- Optional detached trust bundles for offline verifier distribution.
-- Build invocation record, build environment inventory, materials, and output artifact digests.
-- Provenance schema review against SLSA/in-toto concepts without claiming conformance before testing.
-
-## v0.4 — Dependency evidence
-
-Proposed work:
-
+- Build invocation records, explicit materials, environment allowlists, and output artifact digests.
+- Provenance schema review against SLSA/in-toto concepts without premature conformance claims.
 - Dependency inventory collectors for supported ecosystems.
 - SPDX and CycloneDX export or adapters.
 - Lockfile digest binding and license/provenance metadata.

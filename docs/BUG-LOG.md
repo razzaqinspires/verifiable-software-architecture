@@ -24,3 +24,11 @@ This log records issues identified while reviewing the v0.1 implementation and t
 ## Test coverage added in v0.2
 
 Automated tests cover deterministic inventory order, byte length, unchanged verification, changed/missing/added paths, malformed duplicate entries, canonical object-key sorting, successful Ed25519 verification, payload-tamper rejection, wrong-key rejection, source drift after signing, and refusal to overwrite an existing key pair. Additional checks verify legacy v0.1 compatibility, newline-containing path names, and symlink rejection.
+
+
+| ID | Finding | Action | Status |
+|---|---|---|---|
+| VSA-009 | Repeated manual public-key selection does not persist trust decisions | Added local trust-store registration and active/revoked lifecycle | Implemented |
+| VSA-010 | Trust-store key material could be substituted while retaining an old key ID | Recompute SPKI fingerprint on every read | Implemented |
+| VSA-011 | Partial trust-store writes could corrupt JSON | Write temporary file then rename | Implemented; filesystem semantics vary |
+| VSA-012 | Duplicate key records could make trust selection ambiguous | Reject duplicate fingerprints | Implemented |

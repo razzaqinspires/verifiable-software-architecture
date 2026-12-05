@@ -14,6 +14,8 @@ This index is the navigation map for the research concepts, architecture, logic,
 | Ed25519 signature | Digital signature generated using an Ed25519 private key | [Cryptographic Trust](CRYPTOGRAPHIC-TRUST.md) |
 | Key fingerprint | SHA-256 of the DER-encoded SubjectPublicKeyInfo public key | [Cryptographic Trust](CRYPTOGRAPHIC-TRUST.md) |
 | Trust anchor | Public key supplied and authenticated independently by the verifier | [Threat Model](THREAT_MODEL.md) |
+| Local trust store | Versioned local registry of public keys and revocation states | [Trust Store](TRUST-STORE.md) |
+| Key revocation | Local denial of a previously registered key | [Trust Store](TRUST-STORE.md) |
 | Signed envelope | Container binding a payload, signature specification, signer key ID, and signature | [Evidence Model](EVIDENCE_MODEL.md) |
 | Independent verification | Recompute evidence and validate the signature without relying on the signer process | [Architecture](ARCHITECTURE.md) |
 
@@ -53,6 +55,8 @@ See [Architecture](ARCHITECTURE.md) for modules, data flow, boundaries, and comp
 Full notation, encoding rules, and failure behavior are in [Formal Model](FORMAL-MODEL.md) and [Cryptographic Trust](CRYPTOGRAPHIC-TRUST.md).
 
 ## 4. Implementation map
+
+- [Local Trust Store](TRUST-STORE.md): schema, lifecycle, and operational policy.
 
 | File | Responsibility |
 |---|---|

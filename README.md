@@ -2,7 +2,7 @@
 
 **An independent research engine for verifiable software integrity, provenance, and architecture evidence.**
 
-> **Release:** v0.2.0 — Ed25519 Cryptographic Trust Layer  
+> **Release:** v0.3.0 — Ed25519 Cryptographic Trust Layer  
 > **Maturity:** Experimental research prototype; not production security certification software.
 
 VSA explores how software systems can produce independently checkable evidence about source trees, build inputs, dependencies, artifacts, and architecture constraints. Its core engine uses local Node.js APIs. It does not require an AI provider, hosted verification service, or network access to create and verify evidence.
@@ -18,6 +18,9 @@ VSA explores how software systems can produce independently checkable evidence a
 - Signed-attestation envelope and explicit trusted-public-key verification.
 - Verification of both signature authenticity and current source-tree content.
 - Legacy unsigned v0.1 attestation verification.
+- Versioned local trust store with key registration, listing, and revocation.
+- Signed verification using an active trust-store entry.
+- Public-key fingerprint revalidation on each trust-store read.
 - Automated tests and Node.js 22/24 CI matrix.
 
 ## Quick start
@@ -37,7 +40,8 @@ node src/cli.js keygen . --out "$HOME/.local/share/vsa/keys/project-a"
 node src/cli.js sign . --private-key "$HOME/.local/share/vsa/keys/project-a/ed25519-private.pem"
 
 # 4. Verify using a public key installed in an independently managed trust store
-node src/cli.js verify-signed . --trusted-key "$HOME/.config/vsa/trust/project-a-public.pem"
+node src/cli.js trust-add . --public-key "$HOME/.local/share/vsa/keys/project-a/ed25519-public.pem" --label "Project A release key" --store "$HOME/.config/vsa/trust-store.json"
+node src/cli.js verify-signed . --trust-store "$HOME/.config/vsa/trust-store.json"
 ```
 
 The default evidence files are written under `.vsa/`, which is excluded from the source inventory and ignored by Git. Key generation refuses to overwrite existing key files. Keep signing keys outside the project where possible. Install the public key into an independently managed trust store through an authenticated process; leaving it beside the signed envelope is not an independent trust decision. Never commit private keys.
@@ -52,6 +56,8 @@ A successful signed verification requires both conditions:
 The supplied public key is the trust anchor. VSA does not trust a public key merely because it appears in the signed document. Obtain and authenticate that public key independently, for example through an established organizational key-distribution process. A same-directory public key copied from the same untrusted project folder is not a meaningful trust anchor.
 
 ## Architecture and research index
+
+- [Local Trust Store](docs/TRUST-STORE.md)
 
 Start with the [Concept Index](docs/CONCEPT-INDEX.md), then review:
 
@@ -80,7 +86,7 @@ Start with the [Concept Index](docs/CONCEPT-INDEX.md), then review:
 
 A valid signature proves that the signed bytes were signed by the private key corresponding to the supplied public key. It does **not** prove that the signer is a particular person, that the source is safe, that the claims are truthful, that the build was honestly executed, or that a deployment is running the inspected artifact.
 
-The current implementation does not provide encrypted private-key storage, key revocation, a managed trust store, key expiration, transparency logging, build provenance, dependency trust, race-free filesystem snapshots, or reproducible-build verification. Private-key custody and public-key distribution remain operator responsibilities. See the [Threat Model](docs/THREAT_MODEL.md).
+The current implementation does not provide encrypted private-key storage, key revocation, trust-store signatures or synchronization, automated key expiration, transparency logging, build provenance, dependency trust, race-free filesystem snapshots, or reproducible-build verification. Private-key custody and public-key distribution remain operator responsibilities. See the [Threat Model](docs/THREAT_MODEL.md).
 
 ## Compatibility
 

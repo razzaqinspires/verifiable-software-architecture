@@ -62,6 +62,14 @@ Given a correctly authenticated public key, successful verification indicates th
 
 It does not prove who controlled the key, whether key custody was secure, whether the signer was authorized, when the signature was created, whether the source is benign, whether the build is reproducible, or whether a deployed artifact corresponds to the source tree.
 
-## 8. Failure handling
+## 8. Local trust store (v0.3)
+
+V0.3 adds an operator-managed local trust store. Each record binds a key fingerprint to its SPKI public-key PEM, label, registration time, status, and optional revocation time. Every read validates the strict schema, recomputes the fingerprint, and rejects duplicate keys or inconsistent lifecycle fields.
+
+Authenticate a public-key fingerprint out of band before registration. The store preserves an operator trust decision; it does not establish key identity. It is local JSON, not a signed policy database. Protect its file permissions and backups. Revocation applies only to this store and does not propagate to other machines.
+
+Commands: `trust-add`, `trust-list`, `trust-revoke`; signed verification accepts `--trust-store`. Missing, revoked, or envelope-mismatched keys are rejected.
+
+## 9. Failure handling
 
 Malformed schema, unsupported key type, key fingerprint mismatch, invalid Base64, signature failure, and source drift all cause rejection. A verifier must not silently fall back to an unsigned attestation after a signed verification fails.

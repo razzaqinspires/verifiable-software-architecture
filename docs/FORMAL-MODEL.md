@@ -98,3 +98,16 @@ R_{legacy} = SHA256(\operatorname{concat}_{p\;locale\;sorted}(H_f \;||\; " " \;|
 \]
 
 This format is unsigned and is not accepted by the v0.2 signing command. It must not be treated as cryptographic authentication.
+
+
+## 7. Trust-store decision model (v0.3)
+
+For a trust-store entry e:
+
+`Trusted(e) = SchemaValid(e) AND SHA256(SPKI_DER(e.publicKey)) = e.keyId AND e.status = active`
+
+For signed evidence s, acceptance requires:
+
+`Accept(s,T) = SignatureValid(s,pk_e) AND ContentMatches(s.payload) AND Trusted(e) AND e.keyId = s.signature.keyId`
+
+A revoked key is not accepted even if its historical signature remains mathematically valid. Revocation changes local authorization state; it does not erase historical signatures or prove when they were created.
