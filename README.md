@@ -7,7 +7,7 @@
 
 VSA explores how software systems can produce independently checkable evidence about source trees, build inputs, dependencies, artifacts, and architecture constraints. Its core engine uses local Node.js APIs. It does not require an AI provider, hosted verification service, or network access to create and verify evidence.
 
-## What v0.2 implements
+## What v0.3 implements
 
 - Deterministic source inventory with SHA-256 file digests.
 - Length-prefixed, domain-separated aggregate tree digest (`vsa-tree-sha256/v1`).
@@ -39,7 +39,7 @@ node src/cli.js keygen . --out "$HOME/.local/share/vsa/keys/project-a"
 # 3. Sign the attestation (keep this private key protected)
 node src/cli.js sign . --private-key "$HOME/.local/share/vsa/keys/project-a/ed25519-private.pem"
 
-# 4. Verify using a public key installed in an independently managed trust store
+# 4. Register a public key after authenticating its fingerprint out of band, then verify through the trust store
 node src/cli.js trust-add . --public-key "$HOME/.local/share/vsa/keys/project-a/ed25519-public.pem" --label "Project A release key" --store "$HOME/.config/vsa/trust-store.json"
 node src/cli.js verify-signed . --trust-store "$HOME/.config/vsa/trust-store.json"
 ```
@@ -53,7 +53,7 @@ A successful signed verification requires both conditions:
 1. The Ed25519 signature is valid under the supplied public key, and that key's SHA-256 SPKI fingerprint matches the `keyId` in the envelope.
 2. The current source inventory matches the signed payload exactly.
 
-The supplied public key is the trust anchor. VSA does not trust a public key merely because it appears in the signed document. Obtain and authenticate that public key independently, for example through an established organizational key-distribution process. A same-directory public key copied from the same untrusted project folder is not a meaningful trust anchor.
+The registered public key is a local trust anchor. VSA does not trust a key merely because it appears in the signed document. Authenticate the fingerprint independently before registration. The local trust store preserves that operator decision; it does not authenticate itself against a privileged local attacker.
 
 ## Architecture and research index
 
@@ -80,13 +80,13 @@ Start with the [Concept Index](docs/CONCEPT-INDEX.md), then review:
 | `verify [directory]` | Verify the source tree against an unsigned attestation; accepts v0.1 and v0.2 |
 | `keygen [directory] [--out path]` | Generate an Ed25519 key pair; default output is `.vsa/keys` |
 | `sign [directory] --private-key path [--out path]` | Sign a v0.2 attestation |
-| `verify-signed [directory] --trusted-key path [--attestation path]` | Verify signature and source content using an explicit trusted public key |
+| `verify-signed [directory] --trusted-key path [--attestation path]` | Verify with an explicitly supplied public key |\n| `verify-signed [directory] --trust-store path` | Verify with an active key registered in a local trust store |\n| `trust-add [directory] --public-key path --label name [--store path]` | Register a key after out-of-band fingerprint authentication |\n| `trust-list [directory] [--store path]` | List active and revoked trust records |\n| `trust-revoke [directory] --key-id fingerprint [--store path]` | Revoke a key in this local trust store |
 
 ## Security boundaries
 
 A valid signature proves that the signed bytes were signed by the private key corresponding to the supplied public key. It does **not** prove that the signer is a particular person, that the source is safe, that the claims are truthful, that the build was honestly executed, or that a deployment is running the inspected artifact.
 
-The current implementation does not provide encrypted private-key storage, key revocation, trust-store signatures or synchronization, automated key expiration, transparency logging, build provenance, dependency trust, race-free filesystem snapshots, or reproducible-build verification. Private-key custody and public-key distribution remain operator responsibilities. See the [Threat Model](docs/THREAT_MODEL.md).
+The current implementation does not provide encrypted private-key storage, trust-store signatures or synchronization, automated key expiration, transparency logging, build provenance, dependency trust, race-free filesystem snapshots, or reproducible-build verification. Revocation is local to one trust-store file and does not propagate automatically. Private-key custody and public-key distribution remain operator responsibilities. See the [Threat Model](docs/THREAT_MODEL.md).
 
 ## Compatibility
 
@@ -98,8 +98,8 @@ The verifier continues to accept the unsigned `vsa-attestation/v1` format emitte
 |---|---|---|
 | v0.1 | Deterministic SHA-256 source inventory | Completed prototype |
 | v0.2 | Ed25519 signatures, key fingerprints, explicit trust anchor, strict schema | Implemented |
-| v0.3 | Trust store, key rotation/revocation policy, build provenance and artifact binding | Planned |
-| v0.4 | Dependency evidence and SBOM interoperability | Planned |
+| v0.3 | Local trust store, key registration and revocation | Implemented |
+| v0.4 | Build provenance, dependency evidence and SBOM interoperability | Planned |
 | v0.5 | Reproducible-build comparison and stronger filesystem snapshot semantics | Planned |
 | v0.6 | Declarative architecture constraints and policy evaluation | Planned |
 | v1.0 | Portable independent verifier, conformance suite, audited format specification | Planned |
