@@ -31,10 +31,13 @@ This register records issues identified during design and implementation reviews
 | VSA-019 | Exporting raw license strings as legal conclusions would overstate scanner assurance | Preserve observed license text as metadata; SPDX conclusions remain NOASSERTION | Implemented in v0.4 |
 | VSA-020 | Provenance format resemblance could be mistaken for SLSA or in-toto conformance | Use a distinct VSA format ID and document non-conformance | Implemented in v0.4 |
 
+| VSA-022 | Artifact hashing loaded each entire output file into memory | Stream SHA-256 through an opened file handle and check file identity and metadata before/after hashing | Implemented in v0.5; material snapshot hashing still buffers files |
+| VSA-023 | Two successful build records could not be compared under one deterministic decision model | Compare exact command, materials, dependency evidence, environment and complete artifact inventories; bind input records by digest | Implemented in v0.5 |
+
 ## Known open issues
 
 - Filesystem scanning is not atomic; concurrent writes may produce mixed-time snapshots.
-- Large files are read fully into memory rather than streamed.
+- Material/source snapshot hashing still reads complete files into memory; v0.5 streaming applies to collected build artifacts only.
 - Private-key encryption and hardware-backed custody are not implemented.
 - Trust-store signatures, synchronization, automated expiration and remote revocation distribution are not implemented.
 - V0.4 provenance is unsigned and has no remote trusted builder, transparency log or independent source of time.

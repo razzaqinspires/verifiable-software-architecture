@@ -21,6 +21,8 @@ This index maps research concepts, architecture, logic, mathematical definitions
 | Dependency declaration | Version range declared in package.json | [Build Provenance](BUILD-PROVENANCE.md) |
 | Resolved dependency | Package/version metadata recorded in npm package-lock v2/v3 | [Build Provenance](BUILD-PROVENANCE.md) |
 | SBOM adapter | Projection of resolved npm package records into SBOM JSON | [Build Provenance](BUILD-PROVENANCE.md) |
+| Artifact-set digest | Domain-separated digest of ordered artifact paths, sizes and file digests | [Formal Model](FORMAL-MODEL.md) |
+| Deterministic build comparison | Comparison of independent build evidence under matching declared inputs and environment | [Reproducible Builds](REPRODUCIBLE-BUILDS.md) |
 | Independent verification | Recompute evidence and validate it without relying on recorder memory | [Architecture](ARCHITECTURE.md) |
 
 ## 2. Architecture map
@@ -31,6 +33,9 @@ Project source tree -> deterministic file collector -> SHA-256 inventory -> leng
 Build-provenance path:
 Project tree -> pre-build materials -> npm dependency scanner -> run command -> output artifact collection -> vsa-build-provenance/v1 -> local re-measurement -> CycloneDX or SPDX export.
 
+Reproducibility path:
+Two independent build records -> compare materials, command, dependency evidence and environment -> compare artifact inventories -> vsa-build-comparison/v1.
+
 See [Architecture](ARCHITECTURE.md) for modules, data flow, boundaries and component responsibilities.
 
 ## 3. Mathematical and logical model
@@ -40,6 +45,7 @@ See [Architecture](ARCHITECTURE.md) for modules, data flow, boundaries and compo
 - C = UTF8(canonical_json(payload)) — deterministic payload encoding.
 - sigma = Ed25519.Sign(sk, signature_domain || C) — detached signature.
 - M = SHA256(material_domain || UTF8(CanonicalJSON(material_entries))) — v0.4 material digest.
+- A = SHA256(artifact_domain || UTF8(CanonicalJSON(artifact_entries))) — v0.5 artifact-set digest.
 - VerifyProvenance = BuildSucceeded AND all recorded materials match AND all recorded artifacts match.
 
 Full notation, encoding rules and failure behavior are in [Formal Model](FORMAL-MODEL.md).
@@ -49,10 +55,10 @@ Full notation, encoding rules and failure behavior are in [Formal Model](FORMAL-
 | File | Responsibility |
 |---|---|
 | src/core.js | Source collection, source hashing, schema validation, key generation, signing and source verification |
-| src/provenance.js | Build recorder, npm dependency scanner, provenance validation, artifact measurement and SBOM adapters |
+| src/provenance.js | Build recorder, npm dependency scanner, provenance validation, streaming artifact measurement, build comparison and SBOM adapters |
 | src/cli.js | Command parsing, outputs, exit status and operational warnings |
 | test/core.test.js | Source integrity, schema rejection, signatures and trust-store tests |
-| test/provenance.test.js | Build capture, dependency extraction, artifact/material drift, SBOM exports and unsafe path tests |
+| test/provenance.test.js | Build capture, dependency extraction, artifact/material drift, build comparison, SBOM exports and unsafe path tests |
 | .github/workflows/ci.yml | Node.js 22/24 syntax and automated test matrix |
 
 ## 5. Operational flow

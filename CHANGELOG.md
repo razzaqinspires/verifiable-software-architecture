@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 — Reproducible Build & Deterministic Artifact Verification
+
+- Added streaming SHA-256 artifact hashing through file handles with file identity and mutation checks.
+- Added deterministic comparison of two independently recorded build provenance files.
+- Added equality checks for build success, command, materials, dependency evidence, environment and complete artifact inventories.
+- Added domain-separated artifact-set digest and vsa-build-comparison/v1 evidence binding both input provenance files.
+- Added positive and negative tests for identical builds, artifact drift and unsafe evidence paths.
+- Documented the distinction between deterministic comparison and hermetic/universal reproducibility.
+
+
 ## 0.4.0 — Build Provenance & Dependency Evidence Engine
 
 - Added a local build recorder that executes a supplied command and captures command text, timestamps, exit status and signal.

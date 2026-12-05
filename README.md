@@ -2,10 +2,20 @@
 
 **An independent research engine for verifiable software integrity, build provenance, dependency evidence, and architecture policy research.**
 
-> **Release:** v0.4.0 — Build Provenance & Dependency Evidence Engine  
+> **Release:** v0.5.0 — Reproducible Build & Deterministic Artifact Verification  
 > **Maturity:** Experimental research prototype; not production security certification software.
 
 VSA produces locally verifiable evidence about source trees, build invocations, inputs, dependencies, output artifacts, and architecture constraints. The core uses Node.js built-in APIs and has no runtime external dependencies. It requires no AI provider or hosted verification service.
+
+## What v0.5 adds
+
+- Streaming SHA-256 artifact hashing with file-identity and mid-read mutation checks.
+- Deterministic comparison of two independently recorded build-provenance documents.
+- Comparison checks for build success, command, source materials, dependency evidence, allowlisted environment and artifact path/hash/size equality.
+- Machine-readable vsa-build-comparison/v1 evidence with input-record digests and artifact-set digests.
+- Positive and negative test vectors for identical outputs and artifact drift.
+
+The comparison does not execute two builds. Operators must create two independent records from clean worktrees or isolated directories. Matching evidence is a reproducibility signal for the declared inputs and environment, not proof of hermetic or universal reproducibility.
 
 ## What v0.4 implements
 
@@ -39,7 +49,7 @@ Requirements: Node.js 22 or newer.
     # Verify material and artifact digests
     node src/cli.js verify-provenance .
 
-    # Export dependency evidence as SBOM
+    # Compare two independently recorded builds\n    node src/cli.js compare-builds . --left .vsa/build-a.json --right .vsa/build-b.json\n\n    # Export dependency evidence as SBOM
     node src/cli.js sbom-cyclonedx .
     node src/cli.js sbom-spdx .
 
@@ -110,7 +120,7 @@ The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format.
 | v0.1 | Deterministic SHA-256 source inventory | Completed prototype |
 | v0.2 | Ed25519 signatures, key fingerprints, explicit trust anchor, strict schema | Implemented |
 | v0.3 | Local trust store, key registration and revocation | Implemented |
-| v0.4 | Build invocation, materials, artifacts, npm dependency evidence and SBOM adapters | Implemented prototype |
+| v0.4 | Build invocation, materials, artifacts, npm dependency evidence and SBOM adapters | Implemented prototype |\n| v0.5 | Streaming artifact hashing and deterministic comparison of independent build records | Implemented prototype |
 | v0.5 | Reproducible-build comparison and stronger filesystem snapshot semantics | Planned |
 | v0.6 | Declarative architecture constraints and policy evaluation | Planned |
 | v1.0 | Portable independent verifier, conformance suite, audited format specification | Planned |

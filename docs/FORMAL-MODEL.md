@@ -1,6 +1,6 @@
 # Formal Model and Hash Formulas
 
-This document defines the v0.2 source-tree measurement, v0.3 trust-store decision, and v0.4 build-provenance evidence rules. Byte strings are denoted by || concatenation. U64BE(x) is an unsigned 64-bit big-endian encoding of a non-negative integer.
+This document defines the v0.2 source-tree measurement, v0.3 trust-store decision, v0.4 build-provenance evidence rules, and v0.5 deterministic build comparison. Byte strings are denoted by || concatenation. U64BE(x) is an unsigned 64-bit big-endian encoding of a non-negative integer.
 
 ## 1. File-level digest
 
@@ -99,3 +99,30 @@ The scanner records declarations from package.json and resolved package metadata
 CycloneDX components and SPDX packages are projections of the resolved npm lockfile records. Observed license strings are metadata only. The SPDX adapter uses NOASSERTION for licenseDeclared and licenseConcluded because the scanner does not validate the legal meaning or completeness of license statements.
 
 Neither adapter's existence establishes schema conformance, completeness, vulnerability status or legal compliance.
+
+
+## 12. Artifact-set digest (v0.5)
+
+Let A be the UTF-8-bytewise ordered artifact inventory. Each entry contains normalized relative path, byte size and SHA-256 digest. Let D_a be the exact byte string VSA-ARTIFACTS-SHA256-V1 followed by one zero byte.
+
+    A_digest = SHA256(D_a || UTF8(CanonicalJSON(A)))
+
+The artifact-set digest binds the complete ordered list, not merely concatenated file contents. Path and size differences therefore change the digest even when two files contain the same bytes under different names.
+
+## 13. Deterministic build comparison (v0.5)
+
+For independently recorded build records L and R:
+
+    SameMaterials = L.materials.digest = R.materials.digest
+    SameCommand = L.invocation.command = R.invocation.command
+    SameDependencies = CanonicalJSON(L.dependencyEvidence) = CanonicalJSON(R.dependencyEvidence)
+    SameEnvironment = CanonicalJSON(L.environment) = CanonicalJSON(R.environment)
+    SameArtifacts = InventoryEqual(L.artifacts, R.artifacts)
+
+    ReproducibleEvidence(L,R) =
+        L.buildSucceeded AND R.buildSucceeded
+        AND SameMaterials AND SameCommand
+        AND SameDependencies AND SameEnvironment
+        AND SameArtifacts
+
+The comparison evidence records SHA-256 digests of the exact input provenance bytes and both artifact-set digests. This predicate establishes agreement only across the measured fields. It does not authenticate unsigned provenance, guarantee clean isolation, prove toolchain completeness, or establish universal/hermetic reproducibility.

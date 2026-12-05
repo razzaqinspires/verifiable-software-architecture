@@ -1,7 +1,7 @@
 {
   "name": "vsa-engine",
-  "version": "0.4.0",
-  "description": "Independent source integrity, build provenance, and dependency evidence engine.",
+  "version": "0.5.0",
+  "description": "Independent source integrity, build provenance, reproducible artifact comparison, and dependency evidence engine.",
   "type": "module",
   "private": false,
   "engines": {

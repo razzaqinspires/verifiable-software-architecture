@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  exportCycloneDx, exportSpdx, recordBuild, scanNpmDependencies, verifyProvenance,
+  compareBuilds, exportCycloneDx, exportSpdx, recordBuild, scanNpmDependencies, verifyProvenance,
 } from '../src/provenance.js';
 
 async function fixture(fn) {
@@ -120,4 +120,31 @@ test('reserved VSA evidence directory cannot be collected as an artifact', () =>
     () => recordBuild(directory, { command: successfulBuild, artifacts: ['.vsa'] }),
     /Reserved path cannot be an artifact/,
   );
+}));
+
+test('independent build records with identical inputs and artifacts compare as reproducible', () => fixture(async (directory) => {
+  await writeFile(path.join(directory, 'source.txt'), 'stable-input');
+  await recordBuild(directory, { command: successfulBuild, artifacts: ['dist'], outputPath: '.vsa/build-a.json' });
+  await recordBuild(directory, { command: successfulBuild, artifacts: ['dist'], outputPath: '.vsa/build-b.json' });
+  const result = await compareBuilds(directory, { left: '.vsa/build-a.json', right: '.vsa/build-b.json' });
+  assert.equal(result.comparison.reproducible, true);
+  assert.ok(Object.values(result.comparison.checks).every(Boolean));
+  assert.match(result.comparison.artifactDigests.left, /^[a-f0-9]{64}$/);
+  assert.equal(JSON.parse(await readFile(path.join(directory, '.vsa/build-comparison.json'), 'utf8')).format, 'vsa-build-comparison/v1');
+}));
+
+test('build comparison rejects artifact drift while retaining matching materials', () => fixture(async (directory) => {
+  await writeFile(path.join(directory, 'source.txt'), 'stable-input');
+  await recordBuild(directory, { command: successfulBuild, artifacts: ['dist'], outputPath: '.vsa/build-a.json' });
+  const changedBuild = "node -e \"require('node:fs').mkdirSync('dist',{recursive:true});require('node:fs').writeFileSync('dist/app.js','different-output')\"";
+  await recordBuild(directory, { command: changedBuild, artifacts: ['dist'], outputPath: '.vsa/build-b.json' });
+  const result = await compareBuilds(directory, { left: '.vsa/build-a.json', right: '.vsa/build-b.json' });
+  assert.equal(result.comparison.checks.sameMaterials, true);
+  assert.equal(result.comparison.checks.sameArtifacts, false);
+  assert.equal(result.comparison.reproducible, false);
+  assert.deepEqual(result.comparison.artifactDiff.changed, ['dist/app.js']);
+}));
+
+test('build comparison refuses provenance paths outside the VSA evidence directory', () => fixture(async (directory) => {
+  await assert.rejects(() => compareBuilds(directory, { left: 'build-a.json', right: '.vsa/build-b.json' }), /must be stored under the root .vsa\\//);
 }));

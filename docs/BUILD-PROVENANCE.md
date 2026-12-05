@@ -98,7 +98,7 @@ The exports are initial adapters. They have not been validated against the offic
 - License data is observed metadata only; no license expression validation or legal conclusion is made.
 - Directory scanning is not an atomic filesystem snapshot and is not race-free against concurrent modification.
 - Artifact paths must be selected explicitly; hidden, implicit or network-fetched outputs may be omitted.
-- No build sandboxing, reproducibility comparison, or provenance signing is included.
+- No build sandboxing, automated dual-build orchestration, hermetic reproducibility, or provenance signing is included. See Reproducible Build & Deterministic Artifact Verification (docs/REPRODUCIBLE-BUILDS.md) for the v0.5 comparison workflow.
 
 ## Standards research
 

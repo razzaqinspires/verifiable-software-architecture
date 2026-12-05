@@ -5,7 +5,7 @@ import {
   verifySignedAttestation, addTrustedKey, listTrustedKeys, revokeTrustedKey,
 } from './core.js';
 import {
-  recordBuild, verifyProvenance, exportCycloneDx, exportSpdx,
+  recordBuild, verifyProvenance, compareBuilds, exportCycloneDx, exportSpdx,
 } from './provenance.js';
 
 const [command, ...args] = process.argv.slice(2);
@@ -33,7 +33,7 @@ function parseOptions(values) {
 }
 
 function usage() {
-  console.log('VSA Engine 0.4.0\n\nCommands:\n' +
+  console.log('VSA Engine 0.5.0\n\nCommands:\n' +
     '  attest [directory]\n  verify [directory]\n' +
     '  keygen [directory] [--out .vsa/keys]\n' +
     '  sign [directory] --private-key <path> [--out .vsa/signed-attestation.json]\n' +
@@ -127,6 +127,14 @@ try {
     }
     for (const error of result.artifactDiscoveryErrors) console.log('Artifact discovery error: ' + error);
     if (!result.valid) process.exitCode = 1;
+  } else if (command === 'compare-builds') {
+    if (!options.left || !options.right) throw new Error('compare-builds requires --left and --right provenance paths');
+    const result = await compareBuilds(directory, { left: options.left, right: options.right, outputPath: options.out });
+    console.log(result.comparison.reproducible ? 'REPRODUCIBLE ARTIFACTS VERIFIED' : 'REPRODUCIBILITY CHECK FAILED');
+    for (const [name, passed] of Object.entries(result.comparison.checks)) console.log((passed ? '[PASS] ' : '[FAIL] ') + name);
+    for (const key of ['changed', 'missing', 'added']) if (result.comparison.artifactDiff[key].length) console.log('Artifacts ' + key + ': ' + result.comparison.artifactDiff[key].join(', '));
+    console.log('Comparison evidence: ' + result.destination);
+    if (!result.comparison.reproducible) process.exitCode = 1;
   } else if (command === 'sbom-cyclonedx') {
     const input = path.resolve(directory, options.provenance ?? '.vsa/provenance.json');
     const output = path.resolve(directory, options.out ?? '.vsa/sbom.cdx.json');

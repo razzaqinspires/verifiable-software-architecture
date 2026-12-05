@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { access, lstat, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { access, constants, lstat, mkdir, open, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { canonicalJson, sha256, snapshotDirectory } from './core.js';
 
@@ -195,15 +195,26 @@ async function collectArtifactFiles(root, requested) {
   return [...new Set(output)].sort(compareUtf8);
 }
 
+async function hashFileStreaming(absolute, filePath) {
+  const before = await lstat(absolute);
+  if (before.isSymbolicLink() || !before.isFile()) throw new Error('Expected a regular non-symlink file: ' + filePath);
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
+  const handle = await open(absolute, flags);
+  try {
+    const opened = await handle.stat({ bigint: true });
+    if (!opened.isFile() || opened.dev !== BigInt(before.dev) || opened.ino !== BigInt(before.ino)) throw new Error('File identity changed while opening artifact: ' + filePath);
+    const hash = createHash('sha256');
+    let size = 0;
+    for await (const chunk of handle.createReadStream({ autoClose: false })) { hash.update(chunk); size += chunk.byteLength; }
+    const after = await handle.stat({ bigint: true });
+    if (after.size !== opened.size || after.mtimeNs !== opened.mtimeNs || after.ctimeNs !== opened.ctimeNs) throw new Error('Artifact changed while it was being hashed: ' + filePath);
+    return { path: filePath, sha256: hash.digest('hex'), size };
+  } finally { await handle.close(); }
+}
+
 async function digestFiles(root, paths) {
   const entries = [];
-  for (const filePath of paths) {
-    const absolute = resolveInside(root, filePath, 'file path');
-    const info = await lstat(absolute);
-    if (info.isSymbolicLink() || !info.isFile()) throw new Error('Expected a regular non-symlink file: ' + filePath);
-    const bytes = await readFile(absolute);
-    entries.push({ path: filePath, sha256: sha256(bytes), size: bytes.byteLength });
-  }
+  for (const filePath of paths) entries.push(await hashFileStreaming(resolveInside(root, filePath, 'file path'), filePath));
   return entries.sort((a, b) => compareUtf8(a.path, b.path));
 }
 
@@ -331,7 +342,7 @@ export async function recordBuild(directory, options = {}) {
   const record = {
     format: PROVENANCE_FORMAT,
     createdAt: new Date().toISOString(),
-    builder: { name: 'VSA Engine', version: '0.4.0' },
+    builder: { name: 'VSA Engine', version: '0.5.0' },
     invocation: { command, workingDirectory: '.', startedAt, finishedAt, exitCode: outcome.exitCode, signal: outcome.signal },
     environment: { node: process.version, platform: process.platform, arch: process.arch },
     materials: { hashSpec: MATERIALS_HASH_SPEC, digest: materialsDigest(materialEntries), entries: materialEntries },
@@ -395,6 +406,47 @@ export async function verifyProvenance(directory, provenancePath = '.vsa/provena
   };
 }
 
+
+function artifactDigest(entries) {
+  return sha256(Buffer.concat([Buffer.from('VSA-ARTIFACTS-SHA256-V1\\0', 'utf8'), Buffer.from(canonicalJson(entries), 'utf8')]));
+}
+
+export async function compareBuilds(directory, options = {}) {
+  const root = path.resolve(directory);
+  const leftRelative = relativeOption(root, options.left, null, 'left provenance path');
+  const rightRelative = relativeOption(root, options.right, null, 'right provenance path');
+  const outputRelative = relativeOption(root, options.outputPath, '.vsa/build-comparison.json', 'comparison output path');
+  for (const value of [leftRelative, rightRelative, outputRelative]) {
+    if (!value.startsWith('.vsa/')) throw new Error('Build comparison evidence paths must be stored under the root .vsa/ directory');
+  }
+  if (leftRelative === rightRelative) throw new Error('Left and right provenance paths must be different');
+  if (outputRelative === leftRelative || outputRelative === rightRelative) throw new Error('Comparison output cannot overwrite an input provenance record');
+  const leftBytes = await readFile(resolveInside(root, leftRelative, 'left provenance path'));
+  const rightBytes = await readFile(resolveInside(root, rightRelative, 'right provenance path'));
+  const left = validateProvenance(JSON.parse(leftBytes.toString('utf8')));
+  const right = validateProvenance(JSON.parse(rightBytes.toString('utf8')));
+  const artifactDiff = compareInventories(left.artifacts, right.artifacts);
+  const checks = {
+    bothBuildsSucceeded: left.buildSucceeded && right.buildSucceeded,
+    sameCommand: left.invocation.command === right.invocation.command,
+    sameMaterials: left.materials.digest === right.materials.digest,
+    sameDependencies: canonicalJson(left.dependencyEvidence) === canonicalJson(right.dependencyEvidence),
+    sameEnvironment: canonicalJson(left.environment) === canonicalJson(right.environment),
+    sameArtifacts: !artifactDiff.changed.length && !artifactDiff.missing.length && !artifactDiff.added.length,
+  };
+  const comparison = {
+    format: 'vsa-build-comparison/v1',
+    createdAt: new Date().toISOString(),
+    inputs: { left: { path: leftRelative, sha256: sha256(leftBytes) }, right: { path: rightRelative, sha256: sha256(rightBytes) } },
+    checks,
+    artifactDigests: { left: artifactDigest(left.artifacts), right: artifactDigest(right.artifacts) },
+    artifactDiff,
+    reproducible: Object.values(checks).every(Boolean),
+  };
+  await writeJsonAtomic(resolveInside(root, outputRelative, 'comparison output path'), comparison);
+  return { comparison, destination: path.resolve(root, outputRelative) };
+}
+
 function npmPurl(name, version) {
   return 'pkg:npm/' + name.split('/').map(encodeURIComponent).join('/') + '@' + encodeURIComponent(version);
 }
@@ -415,7 +467,7 @@ export async function exportCycloneDx(provenancePath, outputPath) {
     bomFormat: 'CycloneDX', specVersion: '1.5', version: 1, serialNumber: 'urn:uuid:' + randomUUID(),
     metadata: {
       timestamp: new Date().toISOString(),
-      tools: { components: [{ type: 'application', name: 'VSA Engine', version: '0.4.0' }] },
+      tools: { components: [{ type: 'application', name: 'VSA Engine', version: '0.5.0' }] },
       properties: [{ name: 'vsa:provenance-format', value: record.format }, { name: 'vsa:materials-digest', value: record.materials.digest }],
     },
     components,
@@ -439,7 +491,7 @@ export async function exportSpdx(provenancePath, outputPath) {
   const document = {
     spdxVersion: 'SPDX-2.3', dataLicense: 'CC0-1.0', SPDXID: 'SPDXRef-DOCUMENT',
     name: 'VSA dependency evidence', documentNamespace: 'https://vsa.invalid/spdx/' + randomUUID(),
-    creationInfo: { created: new Date().toISOString(), creators: ['Tool: VSA Engine-0.4.0'] },
+    creationInfo: { created: new Date().toISOString(), creators: ['Tool: VSA Engine-0.5.0'] },
     packages,
     relationships: packages.map((item) => ({ spdxElementId: 'SPDXRef-DOCUMENT', relationshipType: 'DESCRIBES', relatedSpdxElement: item.SPDXID })),
     comment: 'Generated from vsa-build-provenance/v1 dependency evidence. License conclusions are intentionally NOASSERTION; observed npm metadata is recorded as a comment.',

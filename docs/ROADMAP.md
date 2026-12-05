@@ -33,9 +33,16 @@ Explicitly not implemented in v0.4: signed provenance, remote attestation, trust
 
 See [Build Provenance & Dependency Evidence](BUILD-PROVENANCE.md) for the complete format and limitations.
 
-## v0.5 — Reproducible-build research
+## v0.5 — Reproducible Build & Deterministic Artifact Verification
 
-Planned: repeat builds in isolated output directories, compare artifact digests, normalize approved environment inputs, classify nondeterministic output sources, improve streaming hashing and descriptor-relative collection, and add test vectors for deterministic artifact comparison.
+Implemented prototype scope:
+- Streaming SHA-256 artifact hashing through file handles, no-follow opening where supported, file identity checks and mutation checks during hashing.
+- Deterministic comparison of two independently recorded v0.4 build provenance documents.
+- Checks for build success, exact command, material digest, dependency evidence, allowlisted environment and complete artifact path/size/digest equality.
+- Domain-separated artifact-set digest and machine-readable vsa-build-comparison/v1 evidence binding both input provenance files by SHA-256.
+- Positive and negative test vectors for identical outputs, artifact drift and unsafe evidence paths.
+
+Not implemented: automated dual-build orchestration, isolated worktree/container creation, environment normalization, nondeterminism diagnosis, hermetic execution, reproducible archive normalization, streaming material snapshots or universal reproducibility claims. The operator must create two independent records from clean worktrees or isolated directories.
 
 ## v0.6 — Architecture policy engine
 

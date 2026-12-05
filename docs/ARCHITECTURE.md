@@ -79,7 +79,13 @@ Primary v0.4 commands:
 
 The unsigned verifier accepts legacy v0.1 vsa-attestation/v1 records. The v0.2/v0.3 signed source-attestation format remains unchanged. V0.4 build provenance uses a separate schema, vsa-build-provenance/v1.
 
-## 9. Current implementation limits
+## 9. v0.5 deterministic comparison flow
+
+Two independently generated v0.4 provenance records -> strict schema validation -> compare build outcome, command, material digest, dependency evidence and allowlisted environment -> compare complete artifact inventories -> compute domain-separated artifact-set digests -> write vsa-build-comparison/v1 with SHA-256 references to both source records.
+
+Artifact hashing uses a streaming file-handle path with no-follow opening where supported and checks file identity and metadata around the read. This reduces memory use for large outputs. Source/material snapshots still use the earlier buffered collector. The comparison does not run builds or create isolation boundaries; clean worktrees or isolated directories remain an operator responsibility.
+
+## 10. Current implementation limits
 
 Filesystem traversal is not a race-free snapshot: a hostile process may change files while they are being read. The implementation reads files into memory. Symlinks and special files are rejected, but full descriptor-relative traversal and snapshot isolation are not implemented.
 
