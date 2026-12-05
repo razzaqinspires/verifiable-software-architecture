@@ -101,6 +101,7 @@ export async function auditSupplyChain(directory, options = {}) {
     throw new Error('package-lock.json must be a valid npm lockfile v2 or v3 with a packages object');
   }
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) throw new Error('package.json must be a JSON object');
+  if (typeof manifest.name !== 'string' || !manifest.name.trim() || typeof manifest.version !== 'string' || !manifest.version.trim()) throw new Error('package.json must declare non-empty name and version');
   const findings = [];
   const add = (ruleId, severity, kind, details) => findings.push({ ruleId, severity, kind, ...details });
   const rootPackage = lock.packages[''];

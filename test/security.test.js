@@ -110,3 +110,19 @@ test('unsafe report output path is rejected', async (t) => {
   const root = await fixture(t);
   await assert.rejects(() => auditSupplyChain(root, { policy: 'policy.json', out: '../outside.json' }), /must remain inside/);
 });
+
+
+test('malformed SRI integrity metadata is blocked', async (t) => {
+  const root = await fixture(t);
+  const lock = JSON.parse(await readFile(path.join(root, 'package-lock.json'), 'utf8'));
+  lock.packages['node_modules/safe'].integrity = 'sha512-not-valid';
+  await writeFile(path.join(root, 'package-lock.json'), JSON.stringify(lock));
+  const result = await auditSupplyChain(root, { policy: 'policy.json' });
+  assert.equal(result.report.findings.some((f) => f.ruleId === 'VSA-SC-INTEGRITY-MALFORMED'), true);
+});
+
+test('manifest must declare package identity', async (t) => {
+  const root = await fixture(t);
+  await writeFile(path.join(root, 'package.json'), JSON.stringify({ version: '1.0.0' }));
+  await assert.rejects(() => auditSupplyChain(root, { policy: 'policy.json' }), /non-empty name and version/);
+});
