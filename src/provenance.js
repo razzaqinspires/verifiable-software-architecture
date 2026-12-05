@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { access, constants, lstat, mkdir, open, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { access, lstat, mkdir, open, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
 import path from 'node:path';
 import { canonicalJson, sha256, snapshotDirectory } from './core.js';
 
@@ -408,7 +409,7 @@ export async function verifyProvenance(directory, provenancePath = '.vsa/provena
 
 
 function artifactDigest(entries) {
-  return sha256(Buffer.concat([Buffer.from('VSA-ARTIFACTS-SHA256-V1\\0', 'utf8'), Buffer.from(canonicalJson(entries), 'utf8')]));
+  return sha256(Buffer.concat([Buffer.from('VSA-ARTIFACTS-SHA256-V1\0', 'utf8'), Buffer.from(canonicalJson(entries), 'utf8')]));
 }
 
 export async function compareBuilds(directory, options = {}) {
