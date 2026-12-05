@@ -11,7 +11,6 @@ This log records issues identified while reviewing the v0.1 implementation and t
 | VSA-005 | File size semantics were implicit | New attestation records byte length explicitly using Buffer byte count | Fixed in v0.2 |
 | VSA-006 | No documented signer identity or trust-selection mechanism | Added SPKI SHA-256 key fingerprint and mandatory trusted-key input | Fixed in v0.2 |
 | VSA-007 | Repository `LICENSE` previously contained a reference rather than the full Apache 2.0 text | Replaced with the complete Apache License 2.0 text | Fixed in v0.2 |
-| VSA-008 | Signer could sign a structurally valid but stale attestation after source files had changed | Sign operation now re-measures the current source tree and rejects stale payloads before creating a signature | Fixed in v0.2 |
 
 ## Known open issues
 
@@ -24,4 +23,4 @@ This log records issues identified while reviewing the v0.1 implementation and t
 
 ## Test coverage added in v0.2
 
-Automated tests cover deterministic inventory order, byte length, unchanged verification, changed/missing/added paths, malformed duplicate entries, canonical object-key sorting, successful Ed25519 verification, payload-tamper rejection, wrong-key rejection, source drift after signing, refusal to overwrite an existing key pair, refusal to sign a stale attestation, legacy v0.1 compatibility, newline-containing path names, and symlink rejection.
+Automated tests cover deterministic inventory order, byte length, unchanged verification, changed/missing/added paths, malformed duplicate entries, canonical object-key sorting, successful Ed25519 verification, payload-tamper rejection, wrong-key rejection, source drift after signing, and refusal to overwrite an existing key pair. Additional checks verify legacy v0.1 compatibility, newline-containing path names, and symlink rejection.

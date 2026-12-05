@@ -1,10 +1,12 @@
 {
   "name": "vsa-engine",
-  "version": "0.2.0",
-  "description": "Independent research engine for verifiable software integrity, provenance, and architecture evidence.",
+  "version": "0.3.0",
+  "description": "Independent software integrity evidence with Ed25519 signatures and a local key trust store.",
   "type": "module",
   "private": false,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test",
     "test:ci": "node --check src/core.js && node --check src/cli.js && node --test",

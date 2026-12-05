@@ -6,6 +6,9 @@ import {
   signAttestation,
   verifyAttestation,
   verifySignedAttestation,
+  addTrustedKey,
+  listTrustedKeys,
+  revokeTrustedKey,
 } from './core.js';
 
 const [command, ...args] = process.argv.slice(2);
@@ -30,14 +33,17 @@ function parseOptions(values) {
 }
 
 function usage() {
-  console.log(`VSA Engine 0.2.0
+  console.log(`VSA Engine 0.3.0
 
 Commands:
   attest [directory]
   verify [directory]
   keygen [directory] [--out .vsa/keys]
   sign [directory] --private-key <path> [--out .vsa/signed-attestation.json]
-  verify-signed [directory] --trusted-key <path> [--attestation .vsa/signed-attestation.json]
+  verify-signed [directory] (--trusted-key <path> | --trust-store <path>) [--attestation .vsa/signed-attestation.json]
+  trust-add [directory] --public-key <path> --label <name> [--store .vsa/trust-store.json]
+  trust-list [directory] [--store .vsa/trust-store.json]
+  trust-revoke [directory] --key-id <sha256> [--store .vsa/trust-store.json]
 
 Examples:
   node src/cli.js attest .
@@ -59,6 +65,7 @@ function printDifferences(result) {
 try {
   const { positional, options } = parseOptions(args);
   const directory = positional[0] ?? '.';
+  const storePath = path.resolve(directory, options.store ?? '.vsa/trust-store.json');
   if (positional.length > 1) throw new Error('Only one directory argument is supported');
 
   if (command === 'attest') {
@@ -80,13 +87,26 @@ try {
     const result = await signAttestation(directory, privateKeyPath, { outputPath: options.out });
     console.log(`Signed attestation created: ${result.destination}\nEd25519 key ID: ${result.keyId}`);
   } else if (command === 'verify-signed') {
-    if (!options['trusted-key']) throw new Error('verify-signed requires --trusted-key <path>');
-    const trustedKeyPath = path.resolve(directory, options['trusted-key']);
-    const result = await verifySignedAttestation(directory, trustedKeyPath, { attestationPath: options.attestation });
+    if (!options['trusted-key'] && !options['trust-store']) throw new Error('verify-signed requires --trusted-key or --trust-store');
+    if (options['trusted-key'] && options['trust-store']) throw new Error('Choose only one trust source');
+    const trustedKeyPath = options['trusted-key'] ? path.resolve(directory, options['trusted-key']) : null;
+    const result = await verifySignedAttestation(directory, trustedKeyPath, { attestationPath: options.attestation, trustStorePath: options['trust-store'], keyId: options['key-id'] });
     console.log(result.valid ? 'SIGNED VERIFICATION PASSED' : 'SIGNED VERIFICATION FAILED');
     console.log(`Signature: ${result.signatureValid ? 'VALID' : 'INVALID'}\nContent:   ${result.contentValid ? 'MATCH' : 'MISMATCH'}\nKey ID:    ${result.keyId}\nExpected:  ${result.expectedRootDigest}\nActual:    ${result.actualRootDigest}`);
     printDifferences(result);
     if (!result.valid) process.exitCode = 1;
+  } else if (command === 'trust-add') {
+    if (!options['public-key'] || !options.label) throw new Error('trust-add requires --public-key and --label');
+    const result = await addTrustedKey(path.resolve(directory, options['public-key']), storePath, options.label);
+    console.log(`Trusted key added\nLabel: ${result.label}\nKey ID: ${result.keyId}\nStore: ${storePath}`);
+  } else if (command === 'trust-list') {
+    const entries = await listTrustedKeys(storePath);
+    if (!entries.length) console.log('Trust store is empty');
+    for (const entry of entries) console.log(`${entry.status.toUpperCase()}  ${entry.keyId}  ${entry.label}`);
+  } else if (command === 'trust-revoke') {
+    if (!options['key-id']) throw new Error('trust-revoke requires --key-id');
+    const result = await revokeTrustedKey(storePath, options['key-id']);
+    console.log(`Key revoked: ${result.keyId}\nAt: ${result.revokedAt}`);
   } else if (command === undefined || command === 'help' || command === '--help' || command === '-h') {
     usage();
   } else {

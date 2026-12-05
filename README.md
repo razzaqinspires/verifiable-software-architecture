@@ -17,7 +17,6 @@ VSA explores how software systems can produce independently checkable evidence a
 - Domain-separated signatures over deterministic VSA canonical JSON.
 - Signed-attestation envelope and explicit trusted-public-key verification.
 - Verification of both signature authenticity and current source-tree content.
-- Sign-time remeasurement to prevent signing a stale source attestation.
 - Legacy unsigned v0.1 attestation verification.
 - Automated tests and Node.js 22/24 CI matrix.
 
@@ -74,7 +73,7 @@ Start with the [Concept Index](docs/CONCEPT-INDEX.md), then review:
 | `attest [directory]` | Create an unsigned v0.2 source attestation |
 | `verify [directory]` | Verify the source tree against an unsigned attestation; accepts v0.1 and v0.2 |
 | `keygen [directory] [--out path]` | Generate an Ed25519 key pair; default output is `.vsa/keys` |
-| `sign [directory] --private-key path [--out path]` | Sign a v0.2 attestation after re-measuring the source tree |
+| `sign [directory] --private-key path [--out path]` | Sign a v0.2 attestation |
 | `verify-signed [directory] --trusted-key path [--attestation path]` | Verify signature and source content using an explicit trusted public key |
 
 ## Security boundaries
