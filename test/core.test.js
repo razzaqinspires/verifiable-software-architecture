@@ -142,3 +142,25 @@ test('refuses to sign an attestation after source drift', () => fixture(async (d
   await writeFile(path.join(directory, 'app.js'), 'after');
   await assert.rejects(() => signAttestation(directory, keys.privateKeyPath), /Source tree does not match the attestation/);
 }));
+
+test('trust store registers, verifies, lists, and revokes keys', () => fixture(async (directory) => {
+  await writeFile(path.join(directory, 'app.js'), 'trusted'); await createAttestation(directory);
+  const keys = await generateSigningKeyPair(path.join(directory, '.vsa/keys')); await signAttestation(directory, keys.privateKeyPath);
+  const store = path.join(directory, '.vsa/trust-store.json');
+  const { addTrustedKey, listTrustedKeys, revokeTrustedKey } = await import('../src/core.js');
+  await addTrustedKey(keys.publicKeyPath, store, 'release key');
+  assert.equal((await listTrustedKeys(store))[0].status, 'active');
+  assert.equal((await verifySignedAttestation(directory, null, { trustStorePath: store })).valid, true);
+  await revokeTrustedKey(store, keys.keyId);
+  assert.equal((await listTrustedKeys(store))[0].status, 'revoked');
+  await assert.rejects(() => verifySignedAttestation(directory, null, { trustStorePath: store }), /revoked/);
+}));
+
+test('trust store rejects duplicate keys and fingerprint substitution', () => fixture(async (directory) => {
+  const keys = await generateSigningKeyPair(path.join(directory, '.vsa/keys')); const store = path.join(directory, '.vsa/trust-store.json');
+  const { addTrustedKey, listTrustedKeys } = await import('../src/core.js');
+  await addTrustedKey(keys.publicKeyPath, store, 'primary');
+  await assert.rejects(() => addTrustedKey(keys.publicKeyPath, store, 'duplicate'), /already exists/);
+  const value = JSON.parse(await readFile(store, 'utf8')); value.entries[0].keyId = '0'.repeat(64); await writeFile(store, JSON.stringify(value));
+  await assert.rejects(() => listTrustedKeys(store), /fingerprint mismatch/);
+}));

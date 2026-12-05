@@ -2,7 +2,8 @@ import {
   createHash, createPrivateKey, createPublicKey, generateKeyPairSync,
   sign as cryptoSign, verify as cryptoVerify,
 } from 'node:crypto';
-import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
 export const LEGACY_FORMAT = 'vsa-attestation/v1';
@@ -278,7 +279,18 @@ export async function verifySignedAttestation(directory, trustedPublicKeyPath, o
   const signatureBytes = Buffer.from(envelope.signature.value, 'base64');
   if (signatureBytes.length !== 64 || signatureBytes.toString('base64') !== envelope.signature.value) throw new Error('Ed25519 signature must be exactly 64 bytes encoded as canonical base64');
 
-  const trustedPublicKey = createPublicKey(await readFile(path.resolve(trustedPublicKeyPath)));
+  let trustedPublicKey;
+  if (options.trustStorePath) {
+    const store = validateTrustStore(await readJson(path.resolve(root, options.trustStorePath), 'Trust store'));
+    const selectedId = options.keyId ?? envelope.signature.keyId;
+    const entry = store.entries.find((item) => item.keyId === selectedId);
+    if (!entry) throw new Error(`Key is not registered in trust store: ${selectedId}`);
+    if (entry.status !== 'active') throw new Error(`Trusted key is revoked: ${selectedId}`);
+    if (selectedId !== envelope.signature.keyId) throw new Error('Selected trust-store key does not match signed envelope keyId');
+    trustedPublicKey = createPublicKey(entry.publicKeyPem);
+  } else if (trustedPublicKeyPath) {
+    trustedPublicKey = createPublicKey(await readFile(path.resolve(trustedPublicKeyPath)));
+  } else throw new Error('Verification requires a trusted key or trust store');
   const trustedKeyId = keyFingerprint(trustedPublicKey);
   if (trustedKeyId !== envelope.signature.keyId) throw new Error(`Untrusted signing key: expected fingerprint ${envelope.signature.keyId}, received ${trustedKeyId}`);
   const signatureValid = cryptoVerify(null, signingBytes(payload), trustedPublicKey, signatureBytes);
@@ -301,4 +313,59 @@ export async function verifySignedAttestation(directory, trustedPublicKeyPath, o
     missing: payload.entries.filter((expected) => !content.entries.some((entry) => entry.path === expected.path)).map((entry) => entry.path),
     added: content.entries.filter((current) => !payload.entries.some((entry) => entry.path === current.path)).map((entry) => entry.path),
   };
+}
+
+export const TRUST_STORE_FORMAT = 'vsa-trust-store/v1';
+function validateTrustStore(store) {
+  exactKeys(store, ['format', 'version', 'entries'], 'trust store');
+  if (store.format !== TRUST_STORE_FORMAT || store.version !== 1 || !Array.isArray(store.entries)) throw new Error('Unsupported trust-store format or version');
+  const seen = new Set();
+  for (const entry of store.entries) {
+    exactKeys(entry, ['keyId', 'label', 'status', 'addedAt', 'revokedAt', 'publicKeyPem'], 'trust-store entry');
+    if (typeof entry.label !== 'string' || !entry.label.trim() || entry.label.length > 120 || /[\r\n\0]/.test(entry.label)) throw new Error('Invalid trust-store label');
+    if (!['active', 'revoked'].includes(entry.status)) throw new Error('Invalid trust-store status');
+    if (typeof entry.addedAt !== 'string' || !Number.isFinite(Date.parse(entry.addedAt))) throw new Error('Invalid trust-store addedAt');
+    if (entry.revokedAt !== null && (typeof entry.revokedAt !== 'string' || !Number.isFinite(Date.parse(entry.revokedAt)))) throw new Error('Invalid trust-store revokedAt');
+    if ((entry.status === 'active') !== (entry.revokedAt === null)) throw new Error('Inconsistent trust-store revocation fields');
+    const key = createPublicKey(entry.publicKeyPem);
+    if (keyFingerprint(key) !== entry.keyId) throw new Error('Trust-store public-key fingerprint mismatch');
+    if (seen.has(entry.keyId)) throw new Error('Duplicate trust-store key');
+    seen.add(entry.keyId);
+  }
+  return store;
+}
+async function writeTrustStore(filePath, store) {
+  const target = path.resolve(filePath);
+  await mkdir(path.dirname(target), { recursive: true });
+  const temp = `${target}.${randomUUID()}.tmp`;
+  await writeFile(temp, `${JSON.stringify(store, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+  try { await rename(temp, target); } catch (error) { const { unlink } = await import('node:fs/promises'); await unlink(temp).catch(() => {}); throw error; }
+}
+async function readTrustStore(filePath) {
+  try { return validateTrustStore(await readJson(path.resolve(filePath), 'Trust store')); }
+  catch (error) { if (error.code === 'ENOENT') return { format: TRUST_STORE_FORMAT, version: 1, entries: [] }; throw error; }
+}
+export async function addTrustedKey(publicKeyPath, storePath, label) {
+  if (typeof label !== 'string' || !label.trim() || label.length > 120) throw new Error('A trust key label of 1-120 characters is required');
+  const publicKey = createPublicKey(await readFile(path.resolve(publicKeyPath)));
+  const keyId = keyFingerprint(publicKey);
+  const store = await readTrustStore(storePath);
+  if (store.entries.some((entry) => entry.keyId === keyId)) throw new Error(`Key already exists: ${keyId}`);
+  store.entries.push({ keyId, label: label.trim(), status: 'active', addedAt: new Date().toISOString(), revokedAt: null, publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString() });
+  store.entries.sort((a, b) => a.keyId.localeCompare(b.keyId, 'en'));
+  await writeTrustStore(storePath, store);
+  return { keyId, label: label.trim() };
+}
+export async function listTrustedKeys(storePath) {
+  const store = validateTrustStore(await readJson(path.resolve(storePath), 'Trust store'));
+  return store.entries.map(({ keyId, label, status, addedAt, revokedAt }) => ({ keyId, label, status, addedAt, revokedAt }));
+}
+export async function revokeTrustedKey(storePath, keyId) {
+  const store = validateTrustStore(await readJson(path.resolve(storePath), 'Trust store'));
+  const entry = store.entries.find((item) => item.keyId === keyId);
+  if (!entry) throw new Error(`Key not found: ${keyId}`);
+  if (entry.status === 'revoked') throw new Error(`Key already revoked: ${keyId}`);
+  entry.status = 'revoked'; entry.revokedAt = new Date().toISOString();
+  await writeTrustStore(storePath, store);
+  return { keyId, status: entry.status, revokedAt: entry.revokedAt };
 }
