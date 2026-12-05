@@ -1,11 +1,10 @@
 # Verification Principles
 
-1. Independent verification: consumers should verify evidence without executing producer code.
-2. Explicit trust: trust roots and signer identities must be configured.
-3. Claim precision: every PASS identifies exactly what was checked.
-4. Fail closed: malformed, missing, unsupported, or unverifiable critical evidence must not produce PASS.
-5. Deterministic representation: equivalent inputs should yield equivalent canonical evidence.
-6. Separation of concerns: collection, signing, storage, policy evaluation, and verification remain distinct.
-7. No security theater: hashes alone do not authenticate evidence; signatures alone do not prove claim truth.
-8. Portable evidence: evidence should be exportable and independently inspectable.
-9. Auditable evolution: schema and policy changes require tests, versioning, and migration notes.
+1. **Explicit trust:** never trust a public key solely because an evidence file names or contains it.
+2. **Fail closed:** unknown formats, extra schema fields, malformed digests, duplicate paths, and invalid signatures are rejected.
+3. **Separate claims:** signature validity and source-tree equality are distinct checks; both must pass.
+4. **Deterministic representation:** paths have a fixed byte order, tree records are length-prefixed, and signed payloads use the documented canonical JSON profile.
+5. **No silent downgrade:** a signed verification failure must not be converted into unsigned success.
+6. **Versioned formats:** a format or hash-spec change requires a new identifier and migration notes.
+7. **Legacy honesty:** legacy v0.1 verification checks content against unsigned evidence and does not authenticate an author.
+8. **Bounded claims:** VSA reports only what its evidence and trust assumptions establish.

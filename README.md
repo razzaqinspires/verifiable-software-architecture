@@ -1,30 +1,24 @@
 # Verifiable Software Architecture (VSA)
 
-**An independent research project for evidence-based software integrity, provenance, and architecture verification.**
+**An independent research engine for verifiable software integrity, provenance, and architecture evidence.**
 
-> **Status:** Research prototype — v0.1.0  
-> **Maturity:** Experimental; not production security software.
+> **Release:** v0.2.0 — Ed25519 Cryptographic Trust Layer  
+> **Maturity:** Experimental research prototype; not production security certification software.
 
-VSA explores how software systems can produce independently checkable evidence about source trees, build inputs, dependencies, artifacts, and architecture-level constraints.
+VSA explores how software systems can produce independently checkable evidence about source trees, build inputs, dependencies, artifacts, and architecture constraints. Its core engine uses local Node.js APIs. It does not require an AI provider, hosted verification service, or network access to create and verify evidence.
 
-The initial implementation is a dependency-free Node.js engine that creates a deterministic SHA-256 inventory of regular files and detects additions, removals, and modifications.
+## What v0.2 implements
 
-## Project goals
-
-- Make software integrity claims inspectable and reproducible.
-- Bind source, build, dependency, and artifact evidence into verifiable records.
-- Keep verification possible without hosted AI services or proprietary cloud.
-- Prefer open formats and documented interoperability.
-- State explicitly what each proof establishes—and what it does not.
-
-## Current implementation
-
-- Deterministic source-file inventory.
-- SHA-256 file digests and aggregate root digest.
-- Detection of added, missing, and modified files.
-- JSON attestation output.
-- CLI and automated tests.
-- GitHub Actions CI workflow.
+- Deterministic source inventory with SHA-256 file digests.
+- Length-prefixed, domain-separated aggregate tree digest (`vsa-tree-sha256/v1`).
+- Strict attestation schema validation, sorted-path checks, and duplicate-path rejection.
+- Ed25519 key-pair generation using Node.js `node:crypto`.
+- SHA-256 public-key fingerprint as the signer key identifier.
+- Domain-separated signatures over deterministic VSA canonical JSON.
+- Signed-attestation envelope and explicit trusted-public-key verification.
+- Verification of both signature authenticity and current source-tree content.
+- Legacy unsigned v0.1 attestation verification.
+- Automated tests and Node.js 22/24 CI matrix.
 
 ## Quick start
 
@@ -32,55 +26,89 @@ Requirements: Node.js 22 or newer.
 
 ```sh
 npm test
+
+# 1. Create a source inventory
 node src/cli.js attest .
-node src/cli.js verify .
+
+# 2. Generate an Ed25519 key pair outside the source directory
+node src/cli.js keygen . --out "$HOME/.local/share/vsa/keys/project-a"
+
+# 3. Sign the attestation (keep this private key protected)
+node src/cli.js sign . --private-key "$HOME/.local/share/vsa/keys/project-a/ed25519-private.pem"
+
+# 4. Verify using a public key installed in an independently managed trust store
+node src/cli.js verify-signed . --trusted-key "$HOME/.config/vsa/trust/project-a-public.pem"
 ```
 
-Evidence is written to `.vsa/attestation.json`. The `.vsa`, `.git`, and `node_modules` directories are excluded from the source snapshot by default.
+The default evidence files are written under `.vsa/`, which is excluded from the source inventory and ignored by Git. Key generation refuses to overwrite existing key files. Keep signing keys outside the project where possible. Install the public key into an independently managed trust store through an authenticated process; leaving it beside the signed envelope is not an independent trust decision. Never commit private keys.
 
-## Important security boundary
+## Verification model
 
-The v0.1 attestation is **unsigned**. It detects content changes relative to an available attestation, but it does not authenticate the author or protect against an attacker who can replace both the project and its attestation. It does not prove source code is safe, that a build was honestly executed, or that a deployed process is running the inspected artifact.
+A successful signed verification requires both conditions:
 
-See [Threat Model](docs/THREAT_MODEL.md) and [Security Policy](SECURITY.md).
+1. The Ed25519 signature is valid under the supplied public key, and that key's SHA-256 SPKI fingerprint matches the `keyId` in the envelope.
+2. The current source inventory matches the signed payload exactly.
+
+The supplied public key is the trust anchor. VSA does not trust a public key merely because it appears in the signed document. Obtain and authenticate that public key independently, for example through an established organizational key-distribution process. A same-directory public key copied from the same untrusted project folder is not a meaningful trust anchor.
+
+## Architecture and research index
+
+Start with the [Concept Index](docs/CONCEPT-INDEX.md), then review:
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Formal Model and Hash Formulas](docs/FORMAL-MODEL.md)
+- [Cryptographic Trust Layer](docs/CRYPTOGRAPHIC-TRUST.md)
+- [Evidence Model](docs/EVIDENCE_MODEL.md)
+- [Threat Model](docs/THREAT_MODEL.md)
+- [Verification Principles](docs/VERIFICATION_PRINCIPLES.md)
+- [Research Methodology](docs/RESEARCH_METHODOLOGY.md)
+- [Bug Register and Fixes](docs/BUG-LOG.md)
+- [Roadmap](docs/ROADMAP.md)
+- [References](docs/REFERENCES.md)
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `attest [directory]` | Create an unsigned v0.2 source attestation |
+| `verify [directory]` | Verify the source tree against an unsigned attestation; accepts v0.1 and v0.2 |
+| `keygen [directory] [--out path]` | Generate an Ed25519 key pair; default output is `.vsa/keys` |
+| `sign [directory] --private-key path [--out path]` | Sign a v0.2 attestation |
+| `verify-signed [directory] --trusted-key path [--attestation path]` | Verify signature and source content using an explicit trusted public key |
+
+## Security boundaries
+
+A valid signature proves that the signed bytes were signed by the private key corresponding to the supplied public key. It does **not** prove that the signer is a particular person, that the source is safe, that the claims are truthful, that the build was honestly executed, or that a deployment is running the inspected artifact.
+
+The current implementation does not provide encrypted private-key storage, key revocation, a managed trust store, key expiration, transparency logging, build provenance, dependency trust, race-free filesystem snapshots, or reproducible-build verification. Private-key custody and public-key distribution remain operator responsibilities. See the [Threat Model](docs/THREAT_MODEL.md).
+
+## Compatibility
+
+The verifier continues to accept the unsigned `vsa-attestation/v1` format emitted by v0.1. The v0.2 signer intentionally signs only the stricter `vsa-attestation/v2` format. Legacy compatibility is for integrity comparison, not retroactive authentication.
 
 ## Research roadmap
 
 | Milestone | Scope | Status |
 |---|---|---|
-| v0.1 | Deterministic source integrity inventory | Prototype |
-| v0.2 | Ed25519 signatures, key identity, rotation, trust policy | Planned |
-| v0.3 | Build provenance and artifact binding | Planned |
+| v0.1 | Deterministic SHA-256 source inventory | Completed prototype |
+| v0.2 | Ed25519 signatures, key fingerprints, explicit trust anchor, strict schema | Implemented |
+| v0.3 | Trust store, key rotation/revocation policy, build provenance and artifact binding | Planned |
 | v0.4 | Dependency evidence and SBOM interoperability | Planned |
-| v0.5 | Reproducible-build comparison | Planned |
-| v0.6 | Declarative architecture and verification policies | Planned |
-| v1.0 | Portable independent verifier and conformance suite | Planned |
+| v0.5 | Reproducible-build comparison and stronger filesystem snapshot semantics | Planned |
+| v0.6 | Declarative architecture constraints and policy evaluation | Planned |
+| v1.0 | Portable independent verifier, conformance suite, audited format specification | Planned |
 
 ## Research principles
 
 1. No AI-provider dependency in the core verification engine.
-2. No network dependency for local verification.
+2. No network dependency for local attestation or verification.
 3. Deterministic outputs where the input model permits it.
 4. Fail-closed behavior for security-critical verification decisions.
 5. Explicit trust roots, threat assumptions, and evidence boundaries.
-6. Reproducible experiments, test vectors, and documented limitations.
+6. Reproducible experiments, negative tests, and documented limitations.
 7. Preserve third-party source provenance, attribution, hashes, and licenses.
 
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md)
-- [Threat Model](docs/THREAT_MODEL.md)
-- [Research Methodology](docs/RESEARCH_METHODOLOGY.md)
-- [Evidence Model](docs/EVIDENCE_MODEL.md)
-- [Verification Principles](docs/VERIFICATION_PRINCIPLES.md)
-- [Roadmap](docs/ROADMAP.md)
-- [License Policy](docs/LICENSE_POLICY.md)
-- [Research References](docs/REFERENCES.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security Policy](SECURITY.md)
-- [Governance](GOVERNANCE.md)
-
-## Terminology note
+## Terminology
 
 The acronym **VSA** is also used by SLSA for **Verification Summary Attestation**. This project uses VSA to mean **Verifiable Software Architecture**. The terms are distinct; this project does not claim ownership of the acronym or compatibility with the SLSA VSA predicate unless explicitly implemented and tested.
 

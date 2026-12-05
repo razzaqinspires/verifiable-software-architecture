@@ -1,13 +1,8 @@
 # License Policy
 
-## First-party material
-Source code: Apache License 2.0 (`LICENSE`). Documentation and research prose: CC BY 4.0 (`DOCUMENTATION-LICENSE`). `NOTICE` records first-party copyright and attribution expectations.
-
-## Third-party material
-Third-party code, standards text, datasets, fixtures, and assets retain their original licenses. Do not include third-party material without checking its license and preserving required notices.
-
-## Contributions
-Contributors must have the right to submit their work. By submitting a contribution, the contributor agrees that source code is distributed under Apache-2.0 and documentation under CC BY 4.0, as applicable.
-
-## Patent terms and branding
-Apache-2.0 includes express patent-license and termination provisions for covered contributions. No additional patent promises are made. Project licenses do not grant trademark rights.
+- Source code is licensed under Apache License 2.0; see the complete text in the repository `LICENSE` file.
+- Project documentation and research prose are licensed under CC BY 4.0; see `DOCUMENTATION-LICENSE`.
+- Third-party source, datasets, test vectors, and copied materials retain their original licenses and attribution notices.
+- A standard or public specification is cited, not copied wholesale, unless its license permits redistribution.
+- Every newly introduced external implementation or data asset must record its origin, version, license, attribution, and content hash where applicable.
+- Do not claim authorship, ownership, or standards conformance for third-party work.

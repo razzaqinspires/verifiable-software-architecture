@@ -1,19 +1,28 @@
 # Research Methodology
 
-## Research question
-How can a software project produce portable, tamper-evident evidence that allows an independent party to verify selected properties of its source, build, dependencies, artifacts, and architecture?
+VSA is developed as a falsifiable engineering research prototype. Each release states the claim being tested, the evidence emitted, the verifier's trust assumptions, negative cases, and known limitations.
 
-## Method
-1. Define a narrow claim and threat assumptions.
-2. Specify evidence model and canonical representation.
-3. Implement a minimal reference engine.
-4. Create positive, negative, malformed, and adversarial test vectors.
-5. Measure correctness, performance, and operational complexity.
-6. Compare evidence with relevant open standards.
-7. Publish limitations and reproducible experiments.
-8. Validate with an independent verifier before making stronger claims.
+## Experimental cycle
 
-## Evaluation
-Correctness; determinism; completeness; authenticity; portability; performance; robustness; and interoperability.
+1. Define a narrowly scoped integrity claim.
+2. Specify its input model, canonical representation, digest/signature construction, and trust assumptions.
+3. Implement the collector and verifier independently enough that verification recomputes evidence rather than trusting cached output.
+4. Add positive, negative, malformed-input, and mutation tests.
+5. Record implementation gaps and known attacks or assumptions.
+6. Publish versioned formats and update interoperability references.
 
-Every experiment should record commit hash, runtime, OS, commands, fixture hashes, expected and actual outcomes, and limitations. Performance claims must include hardware and methodology.
+## v0.2 experiment
+
+**Hypothesis:** a project inventory can be bound to an Ed25519 signing key and verified independently, provided that the verifier has an authenticated public-key trust anchor.
+
+**Method:** create a v2 source attestation, validate its schema and root digest, canonicalize its payload, sign domain-separated bytes, then verify the signature and recompute the current tree with an operator-supplied public key.
+
+**Positive controls:** correct key and unchanged source must pass.
+
+**Negative controls:** wrong trusted key, modified payload, malformed entries, and changed source must fail.
+
+**Acceptance condition:** all positive and negative controls behave as specified, with automated tests passing.
+
+## Reproducibility
+
+The implementation uses Node.js built-in APIs and declares Node.js 22 or newer. CI tests Node.js 22 and 24. No runtime package dependencies are declared. Future changes to digest specifications, canonical encoding, or evidence schemas require version identifiers and test-vector updates.
