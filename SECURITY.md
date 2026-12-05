@@ -1,14 +1,22 @@
 # Security Policy
 
-## Project maturity
-VSA is an experimental research prototype. Do not rely on it as the sole security control for production systems.
+VSA is an experimental research prototype and is not recommended as a sole control for production software supply-chain security.
 
-## Reporting
-Please do not publish exploit details, secrets, or sensitive proof-of-concept material in a public issue. Use GitHub's private vulnerability reporting feature if enabled. Otherwise contact the maintainer privately through a verified contact channel listed on the maintainer's GitHub profile.
+## Reporting vulnerabilities
 
-Include affected version/commit, environment, impact, reproduction steps, and suggested mitigation. Do not include credentials or private keys.
+Report suspected vulnerabilities privately to the repository owner through GitHub's private vulnerability reporting feature where available. Do not publish secrets, private keys, or exploitable details in public issues.
 
-## Scope
-Reports are especially relevant to path traversal, symlink handling, race conditions, hash/signature validation, trust-policy bypasses, parser ambiguity, unsafe archive handling, and incorrect PASS results.
+## Supported scope
 
-The maintainer will assess reports and coordinate disclosure where feasible. No response-time guarantee is made while the project remains experimental.
+The current review scope includes source-tree collection, attestation parsing, canonical serialization, key generation, Ed25519 signing, key fingerprint checks, signature verification, and CLI exit behavior.
+
+## Security assumptions
+
+- The verifier obtains the trusted public key through an independently authenticated channel.
+- The signing private key has not been compromised.
+- The local machine and Node.js runtime are not malicious.
+- The source tree is not being actively modified in a way that defeats the documented best-effort scan model.
+
+## Limitations
+
+See [Threat Model](docs/THREAT_MODEL.md) and [Cryptographic Trust](docs/CRYPTOGRAPHIC-TRUST.md). A successful signature does not certify source safety, build integrity, or deployment identity.

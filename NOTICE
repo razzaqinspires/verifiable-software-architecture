@@ -1,7 +1,11 @@
 Verifiable Software Architecture (VSA)
-Copyright © 2026 Arifi Razzaq.
+Copyright 2026 Arifi Razzaq
 
-Source code is licensed under the Apache License, Version 2.0.
-Documentation and research prose are licensed under CC BY 4.0, unless stated otherwise.
+VSA source code is distributed under the Apache License, Version 2.0.
+VSA project documentation and research prose are distributed under CC BY 4.0.
+See LICENSE and DOCUMENTATION-LICENSE for terms.
 
-Third-party standards, specifications, names, and referenced projects remain the property of their respective owners and are subject to their own terms. Their inclusion does not imply endorsement or affiliation.
+This project references external standards and tools for research context. Those
+standards and tools remain the property of their respective authors and
+organizations. Reference does not imply endorsement, certification, or
+conformance by those parties.
