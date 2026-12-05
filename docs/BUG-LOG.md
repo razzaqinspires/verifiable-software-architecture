@@ -36,6 +36,9 @@ This register records issues identified during design and implementation reviews
 
 | VSA-024 | Architecture constraints were not mechanically evaluated | Added declarative policy evaluation, dependency graph, forbidden edges, external allowlists, cycle detection and machine-readable report | Implemented prototype in v0.6 |
 
+| VSA-025 | npm lockfile evidence lacked enforceable security policy checks | Added integrity metadata validation, HTTPS/registry policy, license policy and offline exact-version advisory matching | Implemented prototype in v0.7 |
+| VSA-026 | Manifest and lockfile dependency declarations could diverge unnoticed | Compare root lockfile identity and dependency groups with package.json | Implemented prototype in v0.7 |
+
 ## Known open issues
 
 - Filesystem scanning is not atomic; concurrent writes may produce mixed-time snapshots.

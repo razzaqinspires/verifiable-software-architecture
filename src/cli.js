@@ -8,6 +8,7 @@ import {
   recordBuild, verifyProvenance, compareBuilds, exportCycloneDx, exportSpdx,
 } from './provenance.js';
 import { verifyArchitecture } from './architecture.js';
+import { auditSupplyChain } from './security.js';
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -34,7 +35,7 @@ function parseOptions(values) {
 }
 
 function usage() {
-  console.log('VSA Engine 0.6.0\n\nCommands:\n' +
+  console.log('VSA Engine 0.7.0\n\nCommands:\n' +
     '  attest [directory]\n  verify [directory]\n' +
     '  keygen [directory] [--out .vsa/keys]\n' +
     '  sign [directory] --private-key <path> [--out .vsa/signed-attestation.json]\n' +
@@ -46,7 +47,8 @@ function usage() {
     '  verify-provenance [directory] [--provenance .vsa/provenance.json]\n' +
     '  compare-builds [directory] --left .vsa/build-a.json --right .vsa/build-b.json [--out .vsa/comparison.json]\n' +
     '  sbom-cyclonedx [directory] [--provenance .vsa/provenance.json] [--out .vsa/sbom.cdx.json]\n' +
-    '  sbom-spdx [directory] [--provenance .vsa/provenance.json] [--out .vsa/sbom.spdx.json]\n  architecture-check [directory] [--policy vsa.architecture.json] [--out .vsa/architecture-report.json]\n\n' +
+    '  sbom-spdx [directory] [--provenance .vsa/provenance.json] [--out .vsa/sbom.spdx.json]\n  architecture-check [directory] [--policy vsa.architecture.json] [--out .vsa/architecture-report.json]\n' +
+    '  security-audit [directory] [--policy vsa.security.json] [--advisories advisories.json] [--out .vsa/security-report.json]\n\n' +
     'Build provenance example:\n' +
     '  node src/cli.js record-build . --command "npm run build" --artifact dist\n' +
     '  node src/cli.js verify-provenance .\n' +
@@ -150,6 +152,14 @@ try {
     for (const issue of result.report.issues) console.log('[' + issue.ruleId + '] ' + issue.kind + ': ' + (issue.file ?? issue.modules?.join(' -> ') ?? issue.dependency ?? ''));
     console.log('Report: ' + result.destination);
     if (!result.report.valid) process.exitCode = 1;
+  } else if (command === 'security-audit') {
+    const result = await auditSupplyChain(directory, { policy: options.policy ?? 'vsa.security.json', advisories: options.advisories, out: options.out ?? '.vsa/security-report.json' });
+    console.log(result.report.passed ? 'SUPPLY-CHAIN POLICY PASSED' : 'SUPPLY-CHAIN POLICY FAILED');
+    console.log('Packages: ' + result.report.summary.packagesScanned + '\nFindings: ' + result.report.summary.findings + '\nBlocking: ' + result.report.summary.blockingFindings);
+    console.log('Vulnerability advisories: ' + result.report.advisoryEvidence.status + (result.report.advisoryEvidence.status === 'evaluated' ? ' (' + result.report.advisoryEvidence.matchedFindings + ' matches)' : ' — not checked'));
+    for (const finding of result.report.findings) console.log('[' + finding.ruleId + '] ' + finding.kind + ': ' + (finding.package ?? finding.group ?? finding.message ?? ''));
+    console.log('Report: ' + result.destination);
+    if (!result.report.passed) process.exitCode = 1;
   } else if (command === 'sbom-spdx') {
     const input = path.resolve(directory, options.provenance ?? '.vsa/provenance.json');
     const output = path.resolve(directory, options.out ?? '.vsa/sbom.spdx.json');

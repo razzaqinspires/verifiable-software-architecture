@@ -1,0 +1,20 @@
+{
+  "format": "vsa-security-policy/v1",
+  "requireIntegrity": true,
+  "requireHttps": true,
+  "allowedRegistryHosts": [
+    "registry.npmjs.org"
+  ],
+  "allowedLicenses": [
+    "0BSD",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "Unlicense"
+  ],
+  "deniedLicenses": [],
+  "unknownLicense": "fail"
+}

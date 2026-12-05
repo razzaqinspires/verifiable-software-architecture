@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 — Security & Supply Chain Verification
+
+- Added local npm lockfile consistency, SRI metadata, HTTPS registry and license policy checks.
+- Added offline exact-version advisory feed matching and machine-readable security report.
+- Added security-audit CLI command, policy example, regression tests and explicit assurance limitations.
+
 ## 0.6.0 — Architecture Policy Engine
 
 - Added declarative architecture policy format vsa-architecture-policy/v1.

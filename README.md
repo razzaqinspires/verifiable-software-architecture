@@ -2,10 +2,21 @@
 
 **An independent research engine for verifiable software integrity, build provenance, dependency evidence, and architecture policy research.**
 
-> **Release:** v0.6.0 — Architecture Policy Engine  
+> **Release:** v0.7.0 — Security & Supply Chain Verification  
 > **Maturity:** Experimental research prototype; not production security certification software.
 
 VSA produces locally verifiable evidence about source trees, build invocations, inputs, dependencies, output artifacts, and architecture constraints. The core uses Node.js built-in APIs and has no runtime external dependencies. It requires no AI provider or hosted verification service.
+
+## What v0.7 adds
+
+- npm lockfile and package manifest consistency checks.
+- SRI integrity metadata presence and syntax checks.
+- HTTPS package source and optional registry-host allowlisting.
+- Exact observed-license allow/deny policy.
+- Offline, operator-supplied exact-version advisory feed matching.
+- Machine-readable `vsa-security-report/v1` evidence with non-zero exit on blocking findings.
+
+Vulnerability evaluation is explicitly `not-evaluated` when no advisory feed is supplied. Integrity metadata is not verified against downloaded tarball bytes; advisory matching does not interpret semver ranges. See [Security & Supply Chain Verification](docs/SECURITY-SUPPLY-CHAIN.md).
 
 ## What v0.6 adds
 
@@ -95,8 +106,8 @@ Provenance verification is a separate check. It re-measures every recorded mater
 | record-build [directory] --command command --artifact path | Execute a command and record build provenance |
 | verify-provenance [directory] | Re-measure materials and output artifacts |
 | sbom-cyclonedx [directory] | Export dependency evidence as CycloneDX 1.5 JSON |
-| sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON 
-| architecture-check [directory] | Evaluate module boundaries and dependency policy |
+| sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON |
+| architecture-check [directory] | Evaluate module boundaries and dependency policy |\n| security-audit [directory] | Audit npm lockfile evidence against security policy |
 
 See [Architecture Policy Engine](docs/ARCHITECTURE-POLICY.md) for policy schema and scanner boundaries.
 
@@ -109,6 +120,7 @@ Start with the [Concept Index](docs/CONCEPT-INDEX.md), then review:
 - [Architecture](docs/ARCHITECTURE.md)
 - [Formal Model and Hash Formulas](docs/FORMAL-MODEL.md)
 - [Build Provenance & Dependency Evidence](docs/BUILD-PROVENANCE.md)
+- [Security & Supply Chain Verification](docs/SECURITY-SUPPLY-CHAIN.md)
 - [Cryptographic Trust Layer](docs/CRYPTOGRAPHIC-TRUST.md)
 - [Evidence Model](docs/EVIDENCE_MODEL.md)
 - [Threat Model](docs/THREAT_MODEL.md)
@@ -124,7 +136,7 @@ A valid Ed25519 signature proves that the signed bytes were signed by the privat
 
 The local trust store is not cryptographically signed or synchronized. It cannot defend against a privileged local attacker who can rewrite the store or verifier environment. Revocation is local to one trust-store file.
 
-V0.4 provenance is unsigned. The recorder runs a caller-supplied command locally through the host shell; it is not a sandbox or trusted build platform. It captures only an allowlist of environment fields, supports resolved npm package data from lockfile v2/v3, and hashes only explicitly selected artifact paths. It does not verify package registry authenticity, audit vulnerabilities, prove every downloaded dependency is represented, or validate license compliance.
+V0.4 provenance is unsigned. The recorder runs a caller-supplied command locally through the host shell; it is not a sandbox or trusted build platform. It captures only an allowlist of environment fields, supports resolved npm package data from lockfile v2/v3, and hashes only explicitly selected artifact paths. It does not verify package registry authenticity or prove every downloaded dependency is represented. The v0.7 local policy audit adds limited lockfile metadata checks and exact-version offline advisory matching, but does not verify tarball bytes, interpret SPDX license expressions, or guarantee current vulnerability coverage.
 
 Filesystem collection is not a race-free snapshot. There is no build sandboxing, transparency log, remote trust service, reproducible-build comparison, full toolchain capture, or provenance signature. See the [Threat Model](docs/THREAT_MODEL.md) and [Build Provenance specification](docs/BUILD-PROVENANCE.md).
 
@@ -141,7 +153,7 @@ The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format.
 | v0.3 | Local trust store, key registration and revocation | Implemented |
 | v0.4 | Build invocation, materials, artifacts, npm dependency evidence and SBOM adapters | Implemented prototype |
 | v0.5 | Streaming artifact hashing and deterministic comparison of independent build records | Implemented prototype |
-| v0.6 | Declarative architecture policy and dependency graph verification | Implemented prototype |
+| v0.6 | Declarative architecture policy and dependency graph verification | Implemented prototype |\n| v0.7 | Security and software supply-chain verification | Implemented prototype |
 | v1.0 | Portable independent verifier, conformance suite, audited format specification | Planned |
 
 ## Research principles

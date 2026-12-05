@@ -56,6 +56,18 @@ Implemented prototype scope:
 Limitations: lexical scanning only; computed imports, TypeScript path aliases, package export maps and runtime loading are not resolved. Unassigned source files are reported separately and are not violations by default.
 
 
+## v0.7 — Security & Supply Chain Verification
+
+Implemented prototype scope:
+- npm package manifest and lockfile root/dependency declaration consistency checks.
+- SRI integrity metadata presence and syntax checks for SHA-256/384/512.
+- HTTPS package-source enforcement and optional registry-host allowlisting.
+- Exact observed-license allow/deny policy and explicit handling of unknown license metadata.
+- Offline operator-supplied `vsa-advisory-feed/v1` exact-package/exact-version matching.
+- Machine-readable `vsa-security-report/v1`, input digests and non-zero exit on blocking findings.
+
+Limitations: no tarball download/re-hashing, no registry authentication, no semver-range advisory evaluation, no automatic feed refresh, no SPDX expression parser, no Yarn/pnpm support, and no claim of complete vulnerability coverage.
+
 ## v1.0 — Independent verification release
 
 Exit criteria:
