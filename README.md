@@ -95,8 +95,10 @@ Provenance verification is a separate check. It re-measures every recorded mater
 | record-build [directory] --command command --artifact path | Execute a command and record build provenance |
 | verify-provenance [directory] | Re-measure materials and output artifacts |
 | sbom-cyclonedx [directory] | Export dependency evidence as CycloneDX 1.5 JSON |
-| sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON |\n| architecture-check [directory] | Evaluate module boundaries and dependency policy |
+| sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON 
 | architecture-check [directory] | Evaluate module boundaries and dependency policy |
+
+See [Architecture Policy Engine](docs/ARCHITECTURE-POLICY.md) for policy schema and scanner boundaries.
 
 See [Build Provenance & Dependency Evidence](docs/BUILD-PROVENANCE.md) for the format and operational details.
 
