@@ -19,12 +19,13 @@ The public key's fingerprint is a stable identifier for that exact key. It is no
 
 1. Read `.vsa/attestation.json` or the selected v2 payload.
 2. Reject unsupported formats, unknown fields, invalid entries, duplicate paths, unsorted paths, and inconsistent root digests.
-3. Load the supplied private key and require its asymmetric key type to be Ed25519.
-4. Derive the public key and compute `keyId = SHA256(SPKI_DER(public_key))`.
-5. Serialize the payload using the constrained VSA canonical JSON profile.
-6. Prefix the canonical bytes with `VSA-ED25519-SIGNATURE-V1` plus a zero byte.
-7. Sign the resulting bytes with Ed25519 pure mode.
-8. Write a `vsa-signed-attestation/v1` envelope.
+3. Re-scan the current source tree and reject signing if it no longer matches the attestation.
+4. Load the supplied private key and require its asymmetric key type to be Ed25519.
+5. Derive the public key and compute `keyId = SHA256(SPKI_DER(public_key))`.
+6. Serialize the payload using the constrained VSA canonical JSON profile.
+7. Prefix the canonical bytes with `VSA-ED25519-SIGNATURE-V1` plus a zero byte.
+8. Sign the resulting bytes with Ed25519 pure mode.
+9. Write a `vsa-signed-attestation/v1` envelope.
 
 ## 4. Verification procedure
 
