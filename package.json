@@ -1,7 +1,7 @@
 {
   "name": "vsa-engine",
-  "version": "0.5.0",
-  "description": "Independent source integrity, build provenance, reproducible artifact comparison, and dependency evidence engine.",
+  "version": "0.6.0",
+  "description": "Independent source integrity, build provenance, reproducible artifact comparison, dependency evidence, and architecture policy engine.",
   "type": "module",
   "private": false,
   "engines": {
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "test:ci": "node --check src/core.js && node --check src/cli.js && node --check src/provenance.js && node --test",
+    "test:ci": "node --check src/core.js && node --check src/cli.js && node --check src/provenance.js && node --check src/architecture.js && node --test",
     "vsa": "node src/cli.js"
   },
   "license": "Apache-2.0"

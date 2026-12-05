@@ -46,14 +46,12 @@ Not implemented: automated dual-build orchestration, isolated worktree/container
 
 ## v0.6 — Architecture policy engine
 
-Planned: declarative architecture policy format, module-boundary and dependency-direction rules, cycle detection, forbidden-dependency checks, and machine-readable verification results with traceable rule identifiers.
+Implemented prototype scope:
+- Declarative vsa-architecture-policy/v1 JSON policy with source roots, module assignments, external dependency allowlists, forbidden module edges and forbidden package patterns.
+- Literal JavaScript/TypeScript import graph extraction for static imports/exports, require() and dynamic import().
+- Module boundary and dependency-direction enforcement with traceable rule IDs.
+- Strongly connected component cycle detection.
+- Machine-readable vsa-architecture-report/v1 output and non-zero CLI exit on violations.
 
-## v1.0 — Independent verification release
+Limitations: lexical scanning only; computed imports, TypeScript path aliases, package export maps and runtime loading are not resolved. Unassigned source files are reported separately and are not violations by default.
 
-Exit criteria:
-- Published versioned format specifications and test vectors.
-- Independent verifier implementation or conformance harness.
-- Reviewed trust-store, key-revocation and provenance-signing semantics.
-- Security review of key handling and filesystem collection.
-- Interoperability tests against supported SBOM and attestation standards.
-- Clear claim matrix showing implemented, tested and explicitly unsupported capabilities.

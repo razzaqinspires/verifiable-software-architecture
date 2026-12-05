@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0 — Architecture Policy Engine
+
+- Added declarative architecture policy format vsa-architecture-policy/v1.
+- Added JavaScript/TypeScript literal import graph analysis and module assignment.
+- Added forbidden module-direction rules, external dependency allowlists and forbidden package checks.
+- Added strongly connected component cycle detection.
+- Added machine-readable vsa-architecture-report/v1 and architecture-check CLI command.
+- Added regression tests for clean graphs, forbidden edges, cycles, forbidden packages and invalid policies.
+- Documented lexical scanner limitations and non-claims.
+
+# Changelog
+
 ## 0.5.0 — Reproducible Build & Deterministic Artifact Verification
 
 - Added streaming SHA-256 artifact hashing through file handles with file identity and mutation checks.

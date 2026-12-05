@@ -2,10 +2,20 @@
 
 **An independent research engine for verifiable software integrity, build provenance, dependency evidence, and architecture policy research.**
 
-> **Release:** v0.5.0 — Reproducible Build & Deterministic Artifact Verification  
+> **Release:** v0.6.0 — Architecture Policy Engine  
 > **Maturity:** Experimental research prototype; not production security certification software.
 
 VSA produces locally verifiable evidence about source trees, build invocations, inputs, dependencies, output artifacts, and architecture constraints. The core uses Node.js built-in APIs and has no runtime external dependencies. It requires no AI provider or hosted verification service.
+
+## What v0.6 adds
+
+- Declarative architecture policy file using vsa-architecture-policy/v1.
+- Static dependency graph extraction for literal JavaScript/TypeScript imports, exports, require() and dynamic import().
+- Module-boundary rules, external dependency allowlists and forbidden-package checks.
+- Circular dependency detection and machine-readable vsa-architecture-report/v1 evidence.
+- Non-zero CLI exit status when violations are detected.
+
+The scanner is lexical, not a full compiler or module resolver. Computed imports, TypeScript path aliases, package export maps and runtime loading are outside its current scope.
 
 ## What v0.5 adds
 
@@ -49,9 +59,15 @@ Requirements: Node.js 22 or newer.
     # Verify material and artifact digests
     node src/cli.js verify-provenance .
 
-    # Compare two independently recorded builds\n    node src/cli.js compare-builds . --left .vsa/build-a.json --right .vsa/build-b.json\n\n    # Export dependency evidence as SBOM
+    # Compare two independently recorded builds
+    node src/cli.js compare-builds . --left .vsa/build-a.json --right .vsa/build-b.json
+
+    # Export dependency evidence as SBOM
     node src/cli.js sbom-cyclonedx .
     node src/cli.js sbom-spdx .
+
+    # Architecture policy
+    node src/cli.js architecture-check .
 
 The build command is executed with system shell semantics and inherits the caller's environment. VSA does not serialize environment variables, but it does store the command string. Do not include passwords, tokens, or other secrets in command arguments. Run only commands you trust.
 
@@ -79,7 +95,8 @@ Provenance verification is a separate check. It re-measures every recorded mater
 | record-build [directory] --command command --artifact path | Execute a command and record build provenance |
 | verify-provenance [directory] | Re-measure materials and output artifacts |
 | sbom-cyclonedx [directory] | Export dependency evidence as CycloneDX 1.5 JSON |
-| sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON |
+| sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON |\n| architecture-check [directory] | Evaluate module boundaries and dependency policy |
+| architecture-check [directory] | Evaluate module boundaries and dependency policy |
 
 See [Build Provenance & Dependency Evidence](docs/BUILD-PROVENANCE.md) for the format and operational details.
 
@@ -120,7 +137,9 @@ The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format.
 | v0.1 | Deterministic SHA-256 source inventory | Completed prototype |
 | v0.2 | Ed25519 signatures, key fingerprints, explicit trust anchor, strict schema | Implemented |
 | v0.3 | Local trust store, key registration and revocation | Implemented |
-| v0.4 | Build invocation, materials, artifacts, npm dependency evidence and SBOM adapters | Implemented prototype |\n| v0.5 | Streaming artifact hashing and deterministic comparison of independent build records | Implemented prototype |
+| v0.4 | Build invocation, materials, artifacts, npm dependency evidence and SBOM adapters | Implemented prototype |
+| v0.5 | Streaming artifact hashing and deterministic comparison of independent build records | Implemented prototype |
+| v0.6 | Declarative architecture policy and dependency graph verification | Implemented prototype |
 | v0.5 | Reproducible-build comparison and stronger filesystem snapshot semantics | Planned |
 | v0.6 | Declarative architecture constraints and policy evaluation | Planned |
 | v1.0 | Portable independent verifier, conformance suite, audited format specification | Planned |
