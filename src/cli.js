@@ -43,11 +43,13 @@ function usage() {
     '  trust-revoke [directory] --key-id <sha256> [--store <path>]\n' +
     '  record-build [directory] --command <shell-command> --artifact <file-or-directory> [--artifact <path>...]\n' +
     '  verify-provenance [directory] [--provenance .vsa/provenance.json]\n' +
+    '  compare-builds [directory] --left .vsa/build-a.json --right .vsa/build-b.json [--out .vsa/comparison.json]\\n' +
     '  sbom-cyclonedx [directory] [--provenance .vsa/provenance.json] [--out .vsa/sbom.cdx.json]\n' +
     '  sbom-spdx [directory] [--provenance .vsa/provenance.json] [--out .vsa/sbom.spdx.json]\n\n' +
     'Build provenance example:\n' +
     '  node src/cli.js record-build . --command "npm run build" --artifact dist\n' +
     '  node src/cli.js verify-provenance .\n' +
+    '  node src/cli.js compare-builds . --left .vsa/build-a.json --right .vsa/build-b.json\\n' +
     '  node src/cli.js sbom-cyclonedx .\n' +
     '  node src/cli.js sbom-spdx .\n\n' +
     'Security notes:\n' +
