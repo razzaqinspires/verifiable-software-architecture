@@ -6,65 +6,47 @@ Completed prototype: SHA-256 file inventory, aggregate digest, JSON attestation,
 
 ## v0.2 — Ed25519 Cryptographic Trust Layer
 
-Implemented in this release:
-
-- New versioned and length-prefixed tree digest.
-- Strict attestation schema validation and internal root recomputation.
-- Ed25519 key generation, signing, and verification.
-- Public-key fingerprint and explicit trust-anchor selection.
-- Canonical payload encoding and signature domain separation.
-- Signed content verification and legacy v0.1 read compatibility.
-- Negative tests and updated CI matrix.
+Implemented: versioned length-prefixed tree digest, strict attestation schema, Ed25519 key generation/signing/verification, key fingerprints, explicit trust anchor, canonical payload encoding, signature domain separation, legacy v0.1 read compatibility and negative tests.
 
 ## v0.3 — Local trust store and key lifecycle
 
-Implemented in this release:
+Implemented: versioned local trust-store format, public-key registration, active/revoked states, signed verification through active keys, fingerprint revalidation, duplicate-key rejection and temporary-file replacement.
 
-- Versioned local trust-store format with strict schema validation.
-- Public-key registration with operator-supplied labels.
-- Active and revoked key states with timestamps.
-- Signed verification using an active trust-store entry.
-- Public-key fingerprint revalidation on every trust-store read.
-- Duplicate-key rejection and temporary-file replacement.
+Deferred: signed/synchronized trust bundles, automated expiration and remote revocation distribution.
 
-Deferred: signed/synchronized trust bundles, automated expiration, and build provenance. Build provenance requires a separately specified execution-capture and materials/artifact-binding design; it is not claimed in v0.3.
+## v0.4 — Build Provenance & Dependency Evidence Engine
 
-## v0.4 — Build provenance and dependency evidence
+Implemented prototype scope:
+- Build recorder executes a supplied command and records command text, working directory, timestamps, exit status and signal.
+- Pre-build material collector records normalized relative paths, byte sizes and SHA-256 digests.
+- Material digest uses domain-separated canonical JSON encoding.
+- Explicit artifact collector recursively hashes selected file and directory outputs.
+- Declared artifact outputs are excluded from the pre-build material inventory.
+- Environment allowlist records Node.js version, platform and architecture without serializing ambient environment variables.
+- npm scanner reads package.json declarations and package-lock.json v2/v3 resolved package metadata.
+- Manifest and lockfile digests are bound to the material list.
+- Provenance schema validator, internal consistency checks and local re-measurement.
+- CycloneDX 1.5 and SPDX 2.3 JSON export adapters.
+- Tests cover dependency extraction, build success/failure, artifact/material tampering, SBOM output and unsafe paths.
 
-Proposed work:
+Explicitly not implemented in v0.4: signed provenance, remote attestation, trusted build service, transparency log, SLSA or in-toto conformance, Yarn/pnpm resolved dependency parsing, registry verification, vulnerability auditing, complete dependency graph, license-compliance conclusions, external SBOM-validator conformance, hermetic build capture, sandboxing, reproducibility verification or atomic filesystem snapshots.
 
-- Build invocation records, explicit materials, environment allowlists, and output artifact digests.
-- Provenance schema review against SLSA/in-toto concepts without premature conformance claims.
-- Dependency inventory collectors for supported ecosystems.
-- SPDX and CycloneDX export or adapters.
-- Lockfile digest binding and license/provenance metadata.
-- Policy hooks for unpinned, missing, or disallowed dependencies.
+See [Build Provenance & Dependency Evidence](BUILD-PROVENANCE.md) for the complete format and limitations.
 
 ## v0.5 — Reproducible-build research
 
-Proposed work:
-
-- Artifact digest capture.
-- Repeated-build comparison and normalized environment records.
-- Documented nondeterminism classification.
-- Stronger file-descriptor-based collection and streaming hashing.
+Planned: repeat builds in isolated output directories, compare artifact digests, normalize approved environment inputs, classify nondeterministic output sources, improve streaming hashing and descriptor-relative collection, and add test vectors for deterministic artifact comparison.
 
 ## v0.6 — Architecture policy engine
 
-Proposed work:
-
-- Declarative architecture policy format.
-- Module-boundary and dependency-direction rules.
-- Cycle detection and forbidden-dependency checks.
-- Machine-readable verification results with traceable rule identifiers.
+Planned: declarative architecture policy format, module-boundary and dependency-direction rules, cycle detection, forbidden-dependency checks, and machine-readable verification results with traceable rule identifiers.
 
 ## v1.0 — Independent verification release
 
 Exit criteria:
-
-- Published versioned format specification and test vectors.
+- Published versioned format specifications and test vectors.
 - Independent verifier implementation or conformance harness.
-- Reviewed trust-store and key-revocation semantics.
+- Reviewed trust-store, key-revocation and provenance-signing semantics.
 - Security review of key handling and filesystem collection.
-- Interoperability tests and release provenance.
-- Clear claim matrix showing implemented, tested, and explicitly unsupported capabilities.
+- Interoperability tests against supported SBOM and attestation standards.
+- Clear claim matrix showing implemented, tested and explicitly unsupported capabilities.

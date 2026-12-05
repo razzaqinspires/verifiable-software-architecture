@@ -1,7 +1,7 @@
 {
   "name": "vsa-engine",
-  "version": "0.3.0",
-  "description": "Independent software integrity evidence with Ed25519 signatures and a local key trust store.",
+  "version": "0.4.0",
+  "description": "Independent source integrity, build provenance, and dependency evidence engine.",
   "type": "module",
   "private": false,
   "engines": {
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "test:ci": "node --check src/core.js && node --check src/cli.js && node --test",
+    "test:ci": "node --check src/core.js && node --check src/cli.js && node --check src/provenance.js && node --test",
     "vsa": "node src/cli.js"
   },
   "license": "Apache-2.0"

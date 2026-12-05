@@ -2,89 +2,85 @@
 
 ## 1. Design objective
 
-VSA separates measurement, evidence serialization, signing, trust selection, and verification. The project aims to make each security claim reproducible and independently inspectable. v0.2 implements source-tree integrity and signed evidence; it does not yet attest a build process or deployment.
+VSA separates measurement, evidence serialization, signing, trust selection, build capture, dependency collection, artifact hashing and verification. The core uses Node.js built-in APIs and has no runtime external dependencies.
 
-## 2. v0.2 data flow
+## 2. Source-integrity data flow (v0.2/v0.3)
 
-```mermaid
-flowchart TD
-    A[Project directory] --> B[Collector]
-    B --> C[Reject symlinks and special files]
-    C --> D[Normalize relative POSIX paths]
-    D --> E[Read exact file bytes]
-    E --> F[SHA-256 per-file digest]
-    F --> G[UTF-8 bytewise path sort]
-    G --> H[Length-prefixed tree root]
-    H --> I[Attestation v2]
-    I --> J[Strict schema and root validation]
-    J --> K[Canonical JSON]
-    K --> L[Signature domain prefix]
-    L --> M[Ed25519 signing]
-    M --> N[Signed envelope]
-```
+Project directory -> filesystem collector -> reject symlinks and special files -> normalized relative POSIX paths -> exact file bytes and per-file SHA-256 -> UTF-8 bytewise path sort -> length-prefixed tree root -> vsa-attestation/v2 -> constrained canonical JSON and signature domain prefix -> Ed25519 signature -> signed source evidence envelope.
 
-Verification is an independent path:
+The verifier validates the envelope and payload, checks the explicitly trusted key fingerprint, verifies the signature, and re-measures the current source tree.
 
-```mermaid
-flowchart TD
-    A[Signed envelope] --> B[Strict envelope validation]
-    C[Operator-provided trusted public key] --> D[SPKI fingerprint]
-    B --> E[Compare keyId]
-    D --> E
-    E --> F[Verify Ed25519 signature]
-    F --> G[Validate signed payload schema and root]
-    G --> H[Re-scan current directory]
-    H --> I[Recompute tree root]
-    I --> J{Both checks pass?}
-    J -->|Yes| K[VERIFIED]
-    J -->|No| L[REJECTED]
-```
-
-## 3. Modules
+## 3. Source-integrity modules
 
 ### Collector
-
-Traverses the project directory and emits regular files as normalized relative POSIX paths. Root-level `.git`, `node_modules`, and `.vsa` directories are excluded. Symbolic links and non-regular filesystem entries are rejected rather than followed or silently ignored.
+Traverses the project directory and emits regular files as normalized relative POSIX paths. Root-level .git, node_modules and .vsa directories are excluded. Symbolic links and non-regular filesystem entries are rejected.
 
 ### Digest engine
-
-Computes a SHA-256 digest for each file and binds path, byte size, and digest into a domain-separated root digest. Paths are sorted by UTF-8 byte order rather than locale collation.
+Computes SHA-256 for each file and binds path, byte size and digest into a domain-separated root digest. Paths are sorted by UTF-8 byte order rather than locale collation.
 
 ### Attestation validator
+Checks exact fields, supported format identifiers, timestamps, file counts, normalized paths, unique entries, strict ordering, digest syntax and root-digest consistency.
 
-Checks exact field sets, supported format identifiers, timestamps, file counts, normalized paths, unique entries, strict ordering, digest syntax, and root-digest consistency. It rejects unknown fields to avoid ambiguous security semantics in v0.2.
+### Cryptographic signer and trust verifier
+Uses Node.js Ed25519 primitives. The public key is fingerprinted as SHA-256 over DER SubjectPublicKeyInfo. Verification requires an independently selected key or an active key registered in the local trust store.
 
-### Canonical serializer
+### Trust store
+Stores public-key PEM, fingerprint, operator label, registration timestamp, status and optional revocation timestamp. Every read reparses the key and recomputes its fingerprint. Writes use a temporary file followed by rename. The store is not signed or synchronized and cannot defend against a privileged local attacker.
 
-Serializes supported JSON values with recursively sorted object keys and stable array order. The v0.2 payload schema contains strings, booleans, arrays, objects, and safe integer sizes. This is a VSA-defined constrained canonicalization; it is not a claim of full RFC 8785/JCS compliance.
+## 4. v0.4 build-provenance data flow
 
-### Cryptographic signer
+Project tree before build -> deterministic source inventory -> remove user-selected output paths and provenance-output file from the material list -> domain-separated material digest -> scan package.json and npm package-lock.json v2/v3 -> execute caller-supplied shell command -> record start/end times and exit code -> collect explicitly selected output files/directories -> hash every collected artifact -> validate vsa-build-provenance/v1 -> atomically write provenance JSON.
 
-Uses Node.js `node:crypto` Ed25519 key generation and signature primitives. The public key is exported as SPKI PEM; private key is exported as PKCS#8 PEM. The signature uses the Ed25519 pure mode exposed by Node.js and signs a domain-prefixed canonical payload.
+Verification compares the complete current material file set with the recorded material set and compares the complete current file set under each selected artifact path with the recorded artifact set. Success requires the original build to have exited zero, no artifact collection errors, and no added, missing or changed files.
 
-### Trust verifier
+## 5. Provenance modules
 
-Requires a public-key file supplied explicitly by the operator. It derives the key fingerprint from DER SPKI, compares it to the envelope `keyId`, verifies the signature, then re-measures the current source tree. The envelope's claimed key ID is never itself treated as a trust anchor.
+### Build recorder
+Runs the supplied command through the host system shell with the caller's environment. It records command text, project-relative working directory, timestamps, exit code and signal. It does not serialize the environment-variable map.
 
-### CLI
+### Materials collector
+Uses the existing source snapshot collector. It records per-file SHA-256 and byte size and derives a separate materials digest using the VSA canonical JSON profile and a domain prefix. User-selected artifact paths and the provenance output file are excluded from the material inventory.
 
-The CLI is a thin interface over the core. Verification failure returns a non-zero exit code. The CLI does not fetch keys, contact a remote service, or silently trust a key embedded in evidence.
+### Environment capture
+Records only Node.js runtime version, platform and architecture. This is an allowlist, not a complete or hermetic toolchain description.
 
-## 4. Data boundaries
+### Dependency scanner
+Reads package.json declaration groups and npm package-lock.json v2/v3 package records. It binds manifest and lockfile hashes to the source material inventory. Yarn and pnpm lockfiles are reported as unsupported rather than silently treated as resolved dependency evidence.
 
-- Source evidence is stored under `.vsa/` by default and excluded from the measured tree.
-- Private keys are generated under `.vsa/keys/` by default and are excluded from Git.
-- Public keys may be distributed separately; the verifier still requires an explicit trusted-key path.
-- A signature covers the complete attestation payload, including its `createdAt`, file inventory, and root digest.
+### Artifact hasher
+Recursively measures explicitly selected files or directories after command completion. Symbolic links and special filesystem entries are rejected. Paths, byte counts and SHA-256 digests are stored in deterministic order.
 
-## 5. Compatibility
+### Provenance validator
+Checks exact top-level fields, timestamps, supported environment keys, material entry ordering, aggregate digest consistency, dependency schema, manifest/lockfile bindings, artifact schema and build-success consistency.
 
-The unsigned verifier accepts legacy v0.1 `vsa-attestation/v1` records. The v0.2 signer refuses to sign legacy payloads. New records use the length-prefixed v2 digest specification.
+### SBOM adapters
+CycloneDX 1.5 exports resolved npm packages as components with VSA properties for observed lockfile data. SPDX 2.3 exports resolved npm package records and purls; license conclusions remain NOASSERTION. These adapters have not yet passed official external schema validators.
 
-## 6. v0.3 local trust-store path
+## 6. CLI and operating model
 
-The local trust store records a public-key PEM, SHA-256 SPKI fingerprint, operator label, registration timestamp, status, and optional revocation timestamp. Every read reparses the key and recomputes its fingerprint. The verifier selects only an active entry whose key ID matches the signed envelope. Writes use a temporary file followed by rename. The store is not cryptographically signed or synchronized and cannot defend against a privileged local attacker; operators must protect its permissions and backups. Revocation applies only to that local store.
+The CLI is a thin interface over core modules. Verification failure returns a non-zero exit code. The CLI does not fetch keys, contact a remote service, install dependencies, contact package registries or silently trust a key embedded in evidence.
 
-## 7. Current implementation limits
+Primary v0.4 commands:
+- record-build: execute a supplied command and record build evidence.
+- verify-provenance: compare full material and artifact file sets.
+- sbom-cyclonedx: emit CycloneDX 1.5 JSON from dependency evidence.
+- sbom-spdx: emit SPDX 2.3 JSON from dependency evidence.
 
-Filesystem traversal is not a race-free snapshot: a hostile process may change files while they are being read. The implementation reads each file into memory. Symlinks and special files are rejected, but full descriptor-relative traversal and snapshot isolation are not implemented. Key files are unencrypted PEM; file mode restrictions are best effort and platform dependent. See [Threat Model](THREAT_MODEL.md).
+## 7. Data boundaries
+
+- Source evidence is stored under .vsa/ by default and excluded from the measured tree.
+- Private keys are generated under .vsa/keys/ by default and excluded from Git.
+- Public keys may be distributed separately; the verifier requires an explicit trusted-key path or local trust-store entry.
+- Build provenance is unsigned in v0.4.
+- The build command runs with the caller's permissions and inherited environment; VSA records only an allowlist of environment metadata.
+- Third-party package license strings are stored as observed metadata, not legal conclusions.
+
+## 8. Compatibility
+
+The unsigned verifier accepts legacy v0.1 vsa-attestation/v1 records. The v0.2/v0.3 signed source-attestation format remains unchanged. V0.4 build provenance uses a separate schema, vsa-build-provenance/v1.
+
+## 9. Current implementation limits
+
+Filesystem traversal is not a race-free snapshot: a hostile process may change files while they are being read. The implementation reads files into memory. Symlinks and special files are rejected, but full descriptor-relative traversal and snapshot isolation are not implemented.
+
+The build recorder is not a trusted or isolated build platform. It runs a local shell command and cannot independently prove that the host, command, environment or recorded evidence is honest. Only explicitly selected outputs are hashed. npm package-lock v2/v3 is the only resolved dependency source supported. SBOM adapters are initial exports, not yet externally validated. No provenance signing, transparency logging, package registry verification, dependency vulnerability auditing, or reproducible-build comparison is implemented. See [Threat Model](THREAT_MODEL.md) and [Build Provenance](BUILD-PROVENANCE.md).

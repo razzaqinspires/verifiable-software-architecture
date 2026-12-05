@@ -1,15 +1,12 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import {
-  createAttestation,
-  generateSigningKeyPair,
-  signAttestation,
-  verifyAttestation,
-  verifySignedAttestation,
-  addTrustedKey,
-  listTrustedKeys,
-  revokeTrustedKey,
+  createAttestation, generateSigningKeyPair, signAttestation, verifyAttestation,
+  verifySignedAttestation, addTrustedKey, listTrustedKeys, revokeTrustedKey,
 } from './core.js';
+import {
+  recordBuild, verifyProvenance, exportCycloneDx, exportSpdx,
+} from './provenance.js';
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -21,44 +18,49 @@ function parseOptions(values) {
     if (value.startsWith('--')) {
       const name = value.slice(2);
       const next = values[index + 1];
-      if (!next || next.startsWith('--')) throw new Error(`Missing value for --${name}`);
-      if (options[name] !== undefined) throw new Error(`Duplicate option: --${name}`);
-      options[name] = next;
+      if (!next || next.startsWith('--')) throw new Error('Missing value for --' + name);
+      if (name === 'artifact') {
+        options.artifact ??= [];
+        options.artifact.push(next);
+      } else {
+        if (options[name] !== undefined) throw new Error('Duplicate option: --' + name);
+        options[name] = next;
+      }
       index += 1;
-    } else {
-      positional.push(value);
-    }
+    } else positional.push(value);
   }
   return { positional, options };
 }
 
 function usage() {
-  console.log(`VSA Engine 0.3.0
-
-Commands:
-  attest [directory]
-  verify [directory]
-  keygen [directory] [--out .vsa/keys]
-  sign [directory] --private-key <path> [--out .vsa/signed-attestation.json]
-  verify-signed [directory] (--trusted-key <path> | --trust-store <path>) [--attestation .vsa/signed-attestation.json]
-  trust-add [directory] --public-key <path> --label <name> [--store .vsa/trust-store.json]
-  trust-list [directory] [--store .vsa/trust-store.json]
-  trust-revoke [directory] --key-id <sha256> [--store .vsa/trust-store.json]
-
-Examples:
-  node src/cli.js attest .
-  node src/cli.js keygen . --out "$HOME/.local/share/vsa/keys/project-a"
-  node src/cli.js sign . --private-key "$HOME/.local/share/vsa/keys/project-a/ed25519-private.pem"
-  node src/cli.js verify-signed . --trusted-key "$HOME/.config/vsa/trust/project-a-public.pem"
-
-Security:
-  Keep private keys secret and outside source control.
-  Authenticate the trusted public key independently; do not trust a same-folder key by default.`);
+  console.log('VSA Engine 0.4.0\n\nCommands:\n' +
+    '  attest [directory]\n  verify [directory]\n' +
+    '  keygen [directory] [--out .vsa/keys]\n' +
+    '  sign [directory] --private-key <path> [--out .vsa/signed-attestation.json]\n' +
+    '  verify-signed [directory] (--trusted-key <path> | --trust-store <path>) [--attestation <path>]\n' +
+    '  trust-add [directory] --public-key <path> --label <name> [--store <path>]\n' +
+    '  trust-list [directory] [--store <path>]\n' +
+    '  trust-revoke [directory] --key-id <sha256> [--store <path>]\n' +
+    '  record-build [directory] --command <shell-command> --artifact <file-or-directory> [--artifact <path>...]\n' +
+    '  verify-provenance [directory] [--provenance .vsa/provenance.json]\n' +
+    '  sbom-cyclonedx [directory] [--provenance .vsa/provenance.json] [--out .vsa/sbom.cdx.json]\n' +
+    '  sbom-spdx [directory] [--provenance .vsa/provenance.json] [--out .vsa/sbom.spdx.json]\n\n' +
+    'Build provenance example:\n' +
+    '  node src/cli.js record-build . --command "npm run build" --artifact dist\n' +
+    '  node src/cli.js verify-provenance .\n' +
+    '  node src/cli.js sbom-cyclonedx .\n' +
+    '  node src/cli.js sbom-spdx .\n\n' +
+    'Security notes:\n' +
+    '  Build commands run through the system shell and inherit the current environment.\n' +
+    '  VSA records the command string but never serializes environment variables.\n' +
+    '  Do not put credentials or secrets in command text. Review generated evidence before sharing it.\n' +
+    '  Only npm package-lock v2/v3 is currently parsed for resolved dependency records.\n' +
+    '  SBOM exports do not make license-compliance or SLSA/in-toto conformance claims.');
 }
 
 function printDifferences(result) {
   for (const [label, values] of [['Changed', result.changed], ['Missing', result.missing], ['Added', result.added]]) {
-    if (values.length) console.log(`${label}:\n${values.map((value) => `  - ${value}`).join('\n')}`);
+    if (values.length) console.log(label + ':\n' + values.map((value) => '  - ' + value).join('\n'));
   }
 }
 
@@ -70,43 +72,71 @@ try {
 
   if (command === 'attest') {
     const { attestation, destination } = await createAttestation(directory);
-    console.log(`Attestation created: ${destination}\nFormat: ${attestation.format}\nFiles: ${attestation.fileCount}\nSHA-256 root: ${attestation.rootDigest}`);
+    console.log('Attestation created: ' + destination + '\nFormat: ' + attestation.format + '\nFiles: ' + attestation.fileCount + '\nSHA-256 root: ' + attestation.rootDigest);
   } else if (command === 'verify') {
     const result = await verifyAttestation(directory);
     console.log(result.valid ? 'VERIFICATION PASSED' : 'VERIFICATION FAILED');
-    console.log(`Format: ${result.format}\nExpected: ${result.expectedRootDigest}\nActual:   ${result.actualRootDigest}`);
+    console.log('Format: ' + result.format + '\nExpected: ' + result.expectedRootDigest + '\nActual:   ' + result.actualRootDigest);
     printDifferences(result);
     if (!result.valid) process.exitCode = 1;
   } else if (command === 'keygen') {
     const outputDirectory = path.resolve(directory, options.out ?? '.vsa/keys');
     const result = await generateSigningKeyPair(outputDirectory);
-    console.log(`Ed25519 key pair created\nPrivate: ${result.privateKeyPath}\nPublic:  ${result.publicKeyPath}\nKey ID:  ${result.keyId}\n\nKeep the private key secret. Back it up offline; do not commit it.`);
+    console.log('Ed25519 key pair created\nPrivate: ' + result.privateKeyPath + '\nPublic:  ' + result.publicKeyPath + '\nKey ID:  ' + result.keyId + '\n\nKeep the private key secret. Back it up offline; do not commit it.');
   } else if (command === 'sign') {
     if (!options['private-key']) throw new Error('sign requires --private-key <path>');
-    const privateKeyPath = path.resolve(directory, options['private-key']);
-    const result = await signAttestation(directory, privateKeyPath, { outputPath: options.out });
-    console.log(`Signed attestation created: ${result.destination}\nEd25519 key ID: ${result.keyId}`);
+    const result = await signAttestation(directory, path.resolve(directory, options['private-key']), { outputPath: options.out });
+    console.log('Signed attestation created: ' + result.destination + '\nEd25519 key ID: ' + result.keyId);
   } else if (command === 'verify-signed') {
     if (!options['trusted-key'] && !options['trust-store']) throw new Error('verify-signed requires --trusted-key or --trust-store');
     if (options['trusted-key'] && options['trust-store']) throw new Error('Choose only one trust source');
     const trustedKeyPath = options['trusted-key'] ? path.resolve(directory, options['trusted-key']) : null;
     const result = await verifySignedAttestation(directory, trustedKeyPath, { attestationPath: options.attestation, trustStorePath: options['trust-store'], keyId: options['key-id'] });
     console.log(result.valid ? 'SIGNED VERIFICATION PASSED' : 'SIGNED VERIFICATION FAILED');
-    console.log(`Signature: ${result.signatureValid ? 'VALID' : 'INVALID'}\nContent:   ${result.contentValid ? 'MATCH' : 'MISMATCH'}\nKey ID:    ${result.keyId}\nExpected:  ${result.expectedRootDigest}\nActual:    ${result.actualRootDigest}`);
+    console.log('Signature: ' + (result.signatureValid ? 'VALID' : 'INVALID') + '\nContent:   ' + (result.contentValid ? 'MATCH' : 'MISMATCH') + '\nKey ID:    ' + result.keyId + '\nExpected:  ' + result.expectedRootDigest + '\nActual:    ' + result.actualRootDigest);
     printDifferences(result);
     if (!result.valid) process.exitCode = 1;
   } else if (command === 'trust-add') {
     if (!options['public-key'] || !options.label) throw new Error('trust-add requires --public-key and --label');
     const result = await addTrustedKey(path.resolve(directory, options['public-key']), storePath, options.label);
-    console.log(`Trusted key added\nLabel: ${result.label}\nKey ID: ${result.keyId}\nStore: ${storePath}`);
+    console.log('Trusted key added\nLabel: ' + result.label + '\nKey ID: ' + result.keyId + '\nStore: ' + storePath);
   } else if (command === 'trust-list') {
     const entries = await listTrustedKeys(storePath);
     if (!entries.length) console.log('Trust store is empty');
-    for (const entry of entries) console.log(`${entry.status.toUpperCase()}  ${entry.keyId}  ${entry.label}`);
+    for (const entry of entries) console.log(entry.status.toUpperCase() + '  ' + entry.keyId + '  ' + entry.label);
   } else if (command === 'trust-revoke') {
     if (!options['key-id']) throw new Error('trust-revoke requires --key-id');
     const result = await revokeTrustedKey(storePath, options['key-id']);
-    console.log(`Key revoked: ${result.keyId}\nAt: ${result.revokedAt}`);
+    console.log('Key revoked: ' + result.keyId + '\nAt: ' + result.revokedAt);
+  } else if (command === 'record-build') {
+    if (!options.command) throw new Error('record-build requires --command');
+    if (!options.artifact?.length) throw new Error('record-build requires at least one --artifact');
+    const result = await recordBuild(directory, { command: options.command, artifacts: options.artifact, outputPath: options.out });
+    console.log('Build provenance recorded: ' + result.destination);
+    console.log('Format: ' + result.record.format + '\nCommand exit code: ' + result.record.invocation.exitCode + '\nMaterials: ' + result.record.materials.entries.length + '\nResolved npm packages: ' + result.record.dependencyEvidence.resolved.length + '\nArtifacts: ' + result.record.artifacts.length);
+    for (const warning of result.record.dependencyEvidence.warnings) console.log('Dependency warning: ' + warning);
+    for (const error of result.record.artifactErrors) console.log('Artifact error: ' + error);
+    if (!result.record.buildSucceeded) process.exitCode = 1;
+  } else if (command === 'verify-provenance') {
+    const result = await verifyProvenance(directory, options.provenance ?? '.vsa/provenance.json');
+    console.log(result.valid ? 'PROVENANCE VERIFICATION PASSED' : 'PROVENANCE VERIFICATION FAILED');
+    console.log('Build succeeded: ' + result.buildSucceeded + '\nMaterials checked: ' + result.materialCount + '\nArtifacts checked: ' + result.artifactCount + '\nMaterials digest: ' + result.materialsDigest);
+    for (const key of ['changed', 'missing', 'added']) {
+      if (result.materials[key].length) console.log('Materials ' + key + ': ' + result.materials[key].join(', '));
+      if (result.artifacts[key].length) console.log('Artifacts ' + key + ': ' + result.artifacts[key].join(', '));
+    }
+    for (const error of result.artifactDiscoveryErrors) console.log('Artifact discovery error: ' + error);
+    if (!result.valid) process.exitCode = 1;
+  } else if (command === 'sbom-cyclonedx') {
+    const input = path.resolve(directory, options.provenance ?? '.vsa/provenance.json');
+    const output = path.resolve(directory, options.out ?? '.vsa/sbom.cdx.json');
+    const result = await exportCycloneDx(input, output);
+    console.log('CycloneDX SBOM created: ' + result.destination + '\nComponents: ' + result.componentCount);
+  } else if (command === 'sbom-spdx') {
+    const input = path.resolve(directory, options.provenance ?? '.vsa/provenance.json');
+    const output = path.resolve(directory, options.out ?? '.vsa/sbom.spdx.json');
+    const result = await exportSpdx(input, output);
+    console.log('SPDX document created: ' + result.destination + '\nPackages: ' + result.componentCount);
   } else if (command === undefined || command === 'help' || command === '--help' || command === '-h') {
     usage();
   } else {
@@ -114,6 +144,6 @@ try {
     process.exitCode = 2;
   }
 } catch (error) {
-  console.error(`VSA error: ${error.message}`);
+  console.error('VSA error: ' + error.message);
   process.exitCode = 1;
 }

@@ -1,68 +1,85 @@
 # Verifiable Software Architecture (VSA)
 
-**An independent research engine for verifiable software integrity, provenance, and architecture evidence.**
+**An independent research engine for verifiable software integrity, build provenance, dependency evidence, and architecture policy research.**
 
-> **Release:** v0.3.0 — Ed25519 Cryptographic Trust Layer  
+> **Release:** v0.4.0 — Build Provenance & Dependency Evidence Engine  
 > **Maturity:** Experimental research prototype; not production security certification software.
 
-VSA explores how software systems can produce independently checkable evidence about source trees, build inputs, dependencies, artifacts, and architecture constraints. Its core engine uses local Node.js APIs. It does not require an AI provider, hosted verification service, or network access to create and verify evidence.
+VSA produces locally verifiable evidence about source trees, build invocations, inputs, dependencies, output artifacts, and architecture constraints. The core uses Node.js built-in APIs and has no runtime external dependencies. It requires no AI provider or hosted verification service.
 
-## What v0.3 implements
+## What v0.4 implements
 
-- Deterministic source inventory with SHA-256 file digests.
-- Length-prefixed, domain-separated aggregate tree digest (`vsa-tree-sha256/v1`).
-- Strict attestation schema validation, sorted-path checks, and duplicate-path rejection.
-- Ed25519 key-pair generation using Node.js `node:crypto`.
-- SHA-256 public-key fingerprint as the signer key identifier.
-- Domain-separated signatures over deterministic VSA canonical JSON.
-- Signed-attestation envelope and explicit trusted-public-key verification.
-- Verification of both signature authenticity and current source-tree content.
-- Legacy unsigned v0.1 attestation verification.
-- Versioned local trust store with key registration, listing, and revocation.
-- Signed verification using an active trust-store entry.
-- Public-key fingerprint revalidation on each trust-store read.
-- Automated tests and Node.js 22/24 CI matrix.
+- All v0.1-v0.3 source integrity, Ed25519 signature, explicit trust-key and local trust-store features.
+- A local build recorder that executes the supplied command and captures command text, timestamps, exit status and signal.
+- Pre-build source-material inventory with per-file SHA-256, byte sizes and a domain-separated aggregate digest.
+- Explicit artifact collection from selected files or directories after build completion.
+- Recursive deterministic collection, artifact path validation and symlink rejection.
+- Allowlisted environment capture: Node.js version, platform and architecture. Ambient environment variables are not serialized.
+- npm dependency declarations from package.json and resolved package records from package-lock.json v2/v3.
+- Manifest and lockfile SHA-256 binding to the material inventory.
+- Provenance schema validation and local material/artifact re-measurement.
+- CycloneDX 1.5 and SPDX 2.3 JSON export adapters.
+- Tests and Node.js 22/24 CI matrix.
+
+The provenance format is VSA-specific. It is not an in-toto Statement or a SLSA predicate and does not claim a SLSA build level. SBOM adapters are initial exports and have not yet been validated against official external validators.
 
 ## Quick start
 
 Requirements: Node.js 22 or newer.
 
-```sh
-npm test
+    npm test
 
-# 1. Create a source inventory
-node src/cli.js attest .
+    # Source integrity
+    node src/cli.js attest .
+    node src/cli.js verify .
 
-# 2. Generate an Ed25519 key pair outside the source directory
-node src/cli.js keygen . --out "$HOME/.local/share/vsa/keys/project-a"
+    # Run a build and record selected output files
+    node src/cli.js record-build . --command "npm run build" --artifact dist
 
-# 3. Sign the attestation (keep this private key protected)
-node src/cli.js sign . --private-key "$HOME/.local/share/vsa/keys/project-a/ed25519-private.pem"
+    # Verify material and artifact digests
+    node src/cli.js verify-provenance .
 
-# 4. Register a public key after authenticating its fingerprint out of band, then verify through the trust store
-node src/cli.js trust-add . --public-key "$HOME/.local/share/vsa/keys/project-a/ed25519-public.pem" --label "Project A release key" --store "$HOME/.config/vsa/trust-store.json"
-node src/cli.js verify-signed . --trust-store "$HOME/.config/vsa/trust-store.json"
-```
+    # Export dependency evidence as SBOM
+    node src/cli.js sbom-cyclonedx .
+    node src/cli.js sbom-spdx .
 
-The default evidence files are written under `.vsa/`, which is excluded from the source inventory and ignored by Git. Key generation refuses to overwrite existing key files. Keep signing keys outside the project where possible. Install the public key into an independently managed trust store through an authenticated process; leaving it beside the signed envelope is not an independent trust decision. Never commit private keys.
+The build command is executed with system shell semantics and inherits the caller's environment. VSA does not serialize environment variables, but it does store the command string. Do not include passwords, tokens, or other secrets in command arguments. Run only commands you trust.
+
+Evidence files are written under .vsa/ by default, which is excluded from the source inventory and ignored by Git. Keep signing keys outside the project where possible. Never commit private keys.
 
 ## Verification model
 
-A successful signed verification requires both conditions:
+A successful signed source verification requires a valid source-attestation schema, a matching trusted public-key fingerprint, a valid Ed25519 signature, and a current source inventory that matches the signed inventory. When a local trust store is used, the key must be registered and active.
 
-1. The Ed25519 signature is valid under the supplied public key, and that key's SHA-256 SPKI fingerprint matches the `keyId` in the envelope.
-2. The current source inventory matches the signed payload exactly.
+Provenance verification is a separate check. It re-measures every recorded material and artifact and requires the original build exit status to be successful. V0.4 provenance is unsigned and does not independently authenticate the recorder or record author.
 
-The registered public key is a local trust anchor. VSA does not trust a key merely because it appears in the signed document. Authenticate the fingerprint independently before registration. The local trust store preserves that operator decision; it does not authenticate itself against a privileged local attacker.
+## Commands
+
+| Command | Purpose |
+|---|---|
+| attest [directory] | Create a source-tree attestation |
+| verify [directory] | Verify source-tree integrity |
+| keygen [directory] [--out path] | Generate an Ed25519 key pair |
+| sign [directory] --private-key path | Sign a v0.2 source attestation |
+| verify-signed [directory] --trusted-key path | Verify source evidence with an explicit public key |
+| verify-signed [directory] --trust-store path | Verify source evidence with an active local trust key |
+| trust-add [directory] --public-key path --label name | Register a key after out-of-band fingerprint authentication |
+| trust-list [directory] | List active and revoked trust records |
+| trust-revoke [directory] --key-id fingerprint | Revoke a key in this local trust store |
+| record-build [directory] --command command --artifact path | Execute a command and record build provenance |
+| verify-provenance [directory] | Re-measure materials and output artifacts |
+| sbom-cyclonedx [directory] | Export dependency evidence as CycloneDX 1.5 JSON |
+| sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON |
+
+See [Build Provenance & Dependency Evidence](docs/BUILD-PROVENANCE.md) for the format and operational details.
 
 ## Architecture and research index
-
-- [Local Trust Store](docs/TRUST-STORE.md)
 
 Start with the [Concept Index](docs/CONCEPT-INDEX.md), then review:
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Formal Model and Hash Formulas](docs/FORMAL-MODEL.md)
+- [Build Provenance & Dependency Evidence](docs/BUILD-PROVENANCE.md)
 - [Cryptographic Trust Layer](docs/CRYPTOGRAPHIC-TRUST.md)
 - [Evidence Model](docs/EVIDENCE_MODEL.md)
 - [Threat Model](docs/THREAT_MODEL.md)
@@ -72,25 +89,19 @@ Start with the [Concept Index](docs/CONCEPT-INDEX.md), then review:
 - [Roadmap](docs/ROADMAP.md)
 - [References](docs/REFERENCES.md)
 
-## Commands
+## Security boundaries and non-claims
 
-| Command | Purpose |
-|---|---|
-| `attest [directory]` | Create an unsigned v0.2 source attestation |
-| `verify [directory]` | Verify the source tree against an unsigned attestation; accepts v0.1 and v0.2 |
-| `keygen [directory] [--out path]` | Generate an Ed25519 key pair; default output is `.vsa/keys` |
-| `sign [directory] --private-key path [--out path]` | Sign a v0.2 attestation |
-| `verify-signed [directory] --trusted-key path [--attestation path]` | Verify with an explicitly supplied public key |\n| `verify-signed [directory] --trust-store path` | Verify with an active key registered in a local trust store |\n| `trust-add [directory] --public-key path --label name [--store path]` | Register a key after out-of-band fingerprint authentication |\n| `trust-list [directory] [--store path]` | List active and revoked trust records |\n| `trust-revoke [directory] --key-id fingerprint [--store path]` | Revoke a key in this local trust store |
+A valid Ed25519 signature proves that the signed bytes were signed by the private key corresponding to the supplied public key. It does not prove that the signer is a particular person, that the source is safe, that the claims are truthful, that a build was honestly executed, or that a deployment is running the inspected artifact.
 
-## Security boundaries
+The local trust store is not cryptographically signed or synchronized. It cannot defend against a privileged local attacker who can rewrite the store or verifier environment. Revocation is local to one trust-store file.
 
-A valid signature proves that the signed bytes were signed by the private key corresponding to the supplied public key. It does **not** prove that the signer is a particular person, that the source is safe, that the claims are truthful, that the build was honestly executed, or that a deployment is running the inspected artifact.
+V0.4 provenance is unsigned. The recorder runs a caller-supplied command locally through the host shell; it is not a sandbox or trusted build platform. It captures only an allowlist of environment fields, supports resolved npm package data from lockfile v2/v3, and hashes only explicitly selected artifact paths. It does not verify package registry authenticity, audit vulnerabilities, prove every downloaded dependency is represented, or validate license compliance.
 
-The current implementation does not provide encrypted private-key storage, trust-store signatures or synchronization, automated key expiration, transparency logging, build provenance, dependency trust, race-free filesystem snapshots, or reproducible-build verification. Revocation is local to one trust-store file and does not propagate automatically. Private-key custody and public-key distribution remain operator responsibilities. See the [Threat Model](docs/THREAT_MODEL.md).
+Filesystem collection is not a race-free snapshot. There is no build sandboxing, transparency log, remote trust service, reproducible-build comparison, full toolchain capture, or provenance signature. See the [Threat Model](docs/THREAT_MODEL.md) and [Build Provenance specification](docs/BUILD-PROVENANCE.md).
 
 ## Compatibility
 
-The verifier continues to accept the unsigned `vsa-attestation/v1` format emitted by v0.1. The v0.2 signer intentionally signs only the stricter `vsa-attestation/v2` format. Legacy compatibility is for integrity comparison, not retroactive authentication.
+The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format. The v0.2 signer signs only the stricter vsa-attestation/v2 source format. V0.4 build provenance uses a separate versioned schema and does not alter the signed source-attestation format.
 
 ## Research roadmap
 
@@ -99,7 +110,7 @@ The verifier continues to accept the unsigned `vsa-attestation/v1` format emitte
 | v0.1 | Deterministic SHA-256 source inventory | Completed prototype |
 | v0.2 | Ed25519 signatures, key fingerprints, explicit trust anchor, strict schema | Implemented |
 | v0.3 | Local trust store, key registration and revocation | Implemented |
-| v0.4 | Build provenance, dependency evidence and SBOM interoperability | Planned |
+| v0.4 | Build invocation, materials, artifacts, npm dependency evidence and SBOM adapters | Implemented prototype |
 | v0.5 | Reproducible-build comparison and stronger filesystem snapshot semantics | Planned |
 | v0.6 | Declarative architecture constraints and policy evaluation | Planned |
 | v1.0 | Portable independent verifier, conformance suite, audited format specification | Planned |
@@ -116,7 +127,7 @@ The verifier continues to accept the unsigned `vsa-attestation/v1` format emitte
 
 ## Terminology
 
-The acronym **VSA** is also used by SLSA for **Verification Summary Attestation**. This project uses VSA to mean **Verifiable Software Architecture**. The terms are distinct; this project does not claim ownership of the acronym or compatibility with the SLSA VSA predicate unless explicitly implemented and tested.
+The acronym VSA is also used by SLSA for Verification Summary Attestation. This project uses VSA to mean Verifiable Software Architecture. These are distinct terms. The project does not claim ownership of the acronym or compatibility with the SLSA VSA predicate unless explicitly implemented and tested.
 
 ## Licensing
 
