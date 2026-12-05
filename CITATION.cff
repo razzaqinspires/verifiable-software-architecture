@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this research software, please cite it using the metadata below."
+title: "Verifiable Software Architecture (VSA)"
+type: software
+authors:
+  - family-names: Razzaq
+    given-names: Arifi
+    affiliation: Independent Research
+version: 0.1.0
+date-released: 2026-12-05
+license: Apache-2.0
+repository-code: "https://github.com/razzaqinspires/verifiable-software-architecture"
+abstract: "An independent research prototype for deterministic software integrity evidence, provenance, and architecture verification."
+keywords:
+  - software integrity
+  - software supply chain
+  - provenance
+  - cryptographic verification
+  - reproducible builds
