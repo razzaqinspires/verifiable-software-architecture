@@ -49,7 +49,7 @@ Explicit artifact paths are excluded from the material set before the build runs
 The v0.4 scanner supports:
 
 - package.json declarations from dependencies, devDependencies, optionalDependencies, and peerDependencies.
-- npm package-lock.json version 2 and 3 package records, including version, resolved URL, integrity string, observed license text, development flag and optional flag.
+- npm package-lock.json version 2 and 3 package records, including version, sanitized registry origin, integrity string, observed license text, development flag and optional flag.
 - SHA-256 digests for the manifest and lockfile, bound to the material inventory.
 - Explicit warnings when a manifest has no lockfile, a lockfile version is unsupported, or a Yarn/pnpm lockfile is detected.
 
@@ -79,7 +79,7 @@ The verify-provenance command compares the complete current material file set (e
     node src/cli.js sbom-cyclonedx .
     node src/cli.js sbom-spdx .
 
-The command is executed with shell mode enabled and inherits the current environment. Run only commands you trust. Review command, requestedArtifacts, artifactErrors and dependency warnings before distributing evidence. The provenance output path and artifact paths may not overlap.
+Resolved package URLs are reduced to their scheme and registry origin before export; URL credentials, paths, query strings and fragments are not copied into dependency evidence. The complete package-lock file remains bound through its SHA-256 digest. Provenance output is restricted to the root .vsa/ directory. The command is executed with shell mode enabled and inherits the current environment. Run only commands you trust. Review command, requestedArtifacts, artifactErrors and dependency warnings before distributing evidence. The provenance output path and artifact paths may not overlap.
 
 ## SBOM adapters
 

@@ -45,7 +45,7 @@ Uses the existing source snapshot collector. It records per-file SHA-256 and byt
 Records only Node.js runtime version, platform and architecture. This is an allowlist, not a complete or hermetic toolchain description.
 
 ### Dependency scanner
-Reads package.json declaration groups and npm package-lock.json v2/v3 package records. It binds manifest and lockfile hashes to the source material inventory. Yarn and pnpm lockfiles are reported as unsupported rather than silently treated as resolved dependency evidence.
+Reads package.json declaration groups and npm package-lock.json v2/v3 package records; resolved URL fields are sanitized to origin only. It binds manifest and lockfile hashes to the source material inventory. Yarn and pnpm lockfiles are reported as unsupported rather than silently treated as resolved dependency evidence.
 
 ### Artifact hasher
 Recursively measures explicitly selected files or directories after command completion. Symbolic links and special filesystem entries are rejected. Paths, byte counts and SHA-256 digests are stored in deterministic order.

@@ -16,7 +16,7 @@ VSA produces locally verifiable evidence about source trees, build invocations, 
 - Recursive deterministic collection, artifact path validation and symlink rejection.
 - Allowlisted environment capture: Node.js version, platform and architecture. Ambient environment variables are not serialized.
 - npm dependency declarations from package.json and resolved package records from package-lock.json v2/v3.
-- Manifest and lockfile SHA-256 binding to the material inventory.
+- Manifest and lockfile SHA-256 binding to the material inventory; registry URL values are reduced to origin to avoid exporting credentials or tokens.
 - Provenance schema validation and local material/artifact re-measurement.
 - CycloneDX 1.5 and SPDX 2.3 JSON export adapters.
 - Tests and Node.js 22/24 CI matrix.

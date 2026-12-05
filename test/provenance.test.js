@@ -24,7 +24,7 @@ test('npm scanner binds declarations to lockfile-resolved package metadata', () 
     packages: {
       '': { name: 'fixture', version: '1.0.0', dependencies: { 'left-pad': '^1.3.0' } },
       'node_modules/left-pad': {
-        version: '1.3.0', resolved: 'https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz',
+        version: '1.3.0', resolved: 'https://build-user:registry-token@registry.npmjs.org/private/secret-package.tgz?auth=do-not-leak',
         integrity: 'sha512-example', license: 'WTFPL',
       },
     },
@@ -33,6 +33,8 @@ test('npm scanner binds declarations to lockfile-resolved package metadata', () 
   assert.equal(evidence.declarations.length, 2);
   assert.deepEqual(evidence.resolved.map((item) => item.name), ['left-pad']);
   assert.equal(evidence.resolved[0].version, '1.3.0');
+  assert.equal(evidence.resolved[0].resolved, 'https://registry.npmjs.org');
+  assert.doesNotMatch(JSON.stringify(evidence), /registry-token|do-not-leak|secret-package/);
   assert.match(evidence.manifestSha256, /^[a-f0-9]{64}$/);
   assert.match(evidence.lockfileSha256, /^[a-f0-9]{64}$/);
 }));
@@ -113,7 +115,7 @@ test('artifact path traversal is rejected before running a command', () => fixtu
   );
 }));
 
-test('provenance output path cannot overlap an artifact path', () => fixture(async (directory) => {
+test('reserved VSA evidence directory cannot be collected as an artifact', () => fixture(async (directory) => {
   await assert.rejects(
     () => recordBuild(directory, { command: successfulBuild, artifacts: ['.vsa'] }),
     /Reserved path cannot be an artifact/,

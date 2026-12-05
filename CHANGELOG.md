@@ -10,6 +10,8 @@
 - Added npm dependency declaration scanning from package.json.
 - Added npm package-lock v2/v3 resolved package, integrity, resolved URL and observed license metadata.
 - Bound manifest and lockfile digests to the material inventory.
+- Sanitized resolved package URLs to scheme and registry origin to avoid exporting URL credentials, paths or query tokens.
+- Restricted provenance output to the root .vsa/ evidence directory.
 - Added strict v0.4 provenance validation and local materials/artifact re-measurement.
 - Added CycloneDX 1.5 and SPDX 2.3 JSON export adapters.
 - Added provenance tests and expanded Node.js 22/24 CI checks.

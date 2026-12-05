@@ -92,7 +92,7 @@ For the npm manifest and lockfile when present:
     ManifestBound = SHA256(package.json bytes) = materials.entries["package.json"].sha256
     LockfileBound = SHA256(package-lock.json bytes) = materials.entries["package-lock.json"].sha256
 
-The scanner records declarations from package.json and resolved package metadata from npm package-lock v2/v3. It does not independently resolve dependency ranges or prove what a build downloaded.
+The scanner records declarations from package.json and resolved package metadata from npm package-lock v2/v3. Resolved URLs are reduced to scheme and origin before inclusion, omitting userinfo, path, query and fragment. It does not independently resolve dependency ranges or prove what a build downloaded.
 
 ## 11. SBOM projection
 

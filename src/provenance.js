@@ -52,6 +52,17 @@ function isWithinAny(filePath, roots) {
   return roots.some((root) => filePath === root || filePath.startsWith(root + '/'));
 }
 
+function safeResolvedOrigin(value) {
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'file:') return 'file:';
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.protocol + '//' + parsed.host;
+    return parsed.protocol;
+  } catch {
+    return null;
+  }
+}
+
 function materialsDigest(entries) {
   const body = Buffer.from(canonicalJson(entries), 'utf8');
   return sha256(Buffer.concat([Buffer.from('VSA-MATERIALS-SHA256-V1\0', 'utf8'), body]));
@@ -119,7 +130,7 @@ export async function scanNpmDependencies(directory) {
         const entry = {
           name,
           version: item.version,
-          resolved: typeof item.resolved === 'string' ? item.resolved : null,
+          resolved: typeof item.resolved === 'string' ? safeResolvedOrigin(item.resolved) : null,
           integrity: typeof item.integrity === 'string' ? item.integrity : null,
           license: typeof item.license === 'string' ? item.license : null,
           dev: item.dev === true,
@@ -284,8 +295,12 @@ export async function recordBuild(directory, options = {}) {
   if (!Array.isArray(requestedArtifacts) || !requestedArtifacts.length) throw new Error('At least one artifact path must be specified');
   const artifactPaths = requestedArtifacts.map((item) => safeRelative(item, 'artifact path'));
   if (new Set(artifactPaths).size !== artifactPaths.length) throw new Error('Duplicate artifact path');
-  for (const item of artifactPaths) if (RESERVED_ARTIFACT_ROOTS.has(item.split('/')[0])) throw new Error('Reserved path cannot be an artifact: ' + item);
+  for (const item of artifactPaths) {
+    if (RESERVED_ARTIFACT_ROOTS.has(item.split('/')[0])) throw new Error('Reserved path cannot be an artifact: ' + item);
+    if (item === 'package.json' || item === 'package-lock.json') throw new Error('Dependency manifests cannot be selected as build artifacts: ' + item);
+  }
   const outputRelative = relativeOption(root, options.outputPath, '.vsa/provenance.json', 'provenance output path');
+  if (!outputRelative.startsWith('.vsa/')) throw new Error('Provenance output must be stored under the root .vsa/ directory');
   if (isWithinAny(outputRelative, artifactPaths) || artifactPaths.some((item) => isWithinAny(item, [outputRelative]))) {
     throw new Error('Provenance output and requested artifact paths must not overlap');
   }
@@ -399,7 +414,7 @@ export async function exportCycloneDx(provenancePath, outputPath) {
   const bom = {
     bomFormat: 'CycloneDX', specVersion: '1.5', version: 1, serialNumber: 'urn:uuid:' + randomUUID(),
     metadata: {
-      timestamp: record.createdAt,
+      timestamp: new Date().toISOString(),
       tools: { components: [{ type: 'application', name: 'VSA Engine', version: '0.4.0' }] },
       properties: [{ name: 'vsa:provenance-format', value: record.format }, { name: 'vsa:materials-digest', value: record.materials.digest }],
     },
@@ -423,8 +438,8 @@ export async function exportSpdx(provenancePath, outputPath) {
   });
   const document = {
     spdxVersion: 'SPDX-2.3', dataLicense: 'CC0-1.0', SPDXID: 'SPDXRef-DOCUMENT',
-    name: 'VSA dependency evidence', documentNamespace: 'https://vsa.local/spdx/' + randomUUID(),
-    creationInfo: { created: record.createdAt, creators: ['Tool: VSA Engine-0.4.0'] },
+    name: 'VSA dependency evidence', documentNamespace: 'https://vsa.invalid/spdx/' + randomUUID(),
+    creationInfo: { created: new Date().toISOString(), creators: ['Tool: VSA Engine-0.4.0'] },
     packages,
     relationships: packages.map((item) => ({ spdxElementId: 'SPDXRef-DOCUMENT', relationshipType: 'DESCRIBES', relatedSpdxElement: item.SPDXID })),
     comment: 'Generated from vsa-build-provenance/v1 dependency evidence. License conclusions are intentionally NOASSERTION; observed npm metadata is recorded as a comment.',
