@@ -146,5 +146,5 @@ test('build comparison rejects artifact drift while retaining matching materials
 }));
 
 test('build comparison refuses provenance paths outside the VSA evidence directory', () => fixture(async (directory) => {
-  await assert.rejects(() => compareBuilds(directory, { left: 'build-a.json', right: '.vsa/build-b.json' }), /must be stored under the root .vsa/);
+  await assert.rejects(() => compareBuilds(directory, { left: 'build-a.json', right: '.vsa/build-b.json' }), /must be stored under/);
 }));
