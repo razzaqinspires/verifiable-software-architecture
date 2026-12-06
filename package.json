@@ -1,7 +1,7 @@
 {
   "name": "vsa-engine",
-  "version": "0.7.0",
-  "description": "Independent source integrity, provenance, reproducible builds, architecture policy, and software supply-chain security verification.",
+  "version": "0.8.0",
+  "description": "Independent source integrity, provenance, reproducible builds, architecture policy, and advanced dependency intelligence.",
   "type": "module",
   "private": false,
   "engines": {
@@ -9,8 +9,8 @@
   },
   "scripts": {
     "test": "node --test",
-    "test:ci": "node --check src/core.js && node --check src/cli.js && node --check src/provenance.js && node --check src/architecture.js && node --check src/security.js && node --test",
+    "test:ci": "node --check src/core.js && node --check src/cli.js && node --check src/provenance.js && node --check src/architecture.js && node --check src/security.js && node --check src/dependency-intelligence.js && node --test",
     "vsa": "node src/cli.js"
   },
   "license": "Apache-2.0"
-}
+}\n

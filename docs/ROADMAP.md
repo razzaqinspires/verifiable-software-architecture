@@ -68,6 +68,17 @@ Implemented prototype scope:
 
 Limitations: no tarball download/re-hashing, no registry authentication, no semver-range advisory evaluation, no automatic feed refresh, no SPDX expression parser, no Yarn/pnpm support, and no claim of complete vulnerability coverage.
 
+## v0.8 — Advanced Dependency Intelligence (in progress)
+
+Implemented initial milestone:
+- Deterministic npm package-lock v2/v3 dependency graph with nested dependency resolution.
+- Runtime and optional dependency edges, unresolved dependency reporting and strongly connected component cycle detection.
+- Built-in semantic-version range evaluator for exact versions, comparators, caret, tilde, wildcards, hyphen ranges and OR sets.
+- Offline range-based advisory matching across direct and transitive package nodes.
+- Machine-readable vsa-dependency-intelligence-report/v1 output and dependency-intel CLI command.
+
+Not yet implemented: pnpm/Yarn lockfile parsers, local tarball hash verification, signed security-audit evidence, complete npm peer dependency resolution, full npm-semver compatibility, OSV event schema, or proof of exploitability. The evaluator supports a documented subset and is not a drop-in replacement for npm semver.
+
 ## v1.0 — Independent verification release
 
 Exit criteria:

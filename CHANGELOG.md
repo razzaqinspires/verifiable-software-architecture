@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 — Advanced Dependency Intelligence (initial milestone)
+
+- Added deterministic npm dependency graph with nested package resolution, unresolved edges and cycle detection.
+- Added offline semver range evaluator and transitive advisory matching.
+- Added dependency-intel CLI and machine-readable dependency intelligence report.
+- Added regression tests for ranges, graph resolution, cycles and transitive advisory matches.
+- Documented supported semver subset and outstanding v0.8 work.
+
 ## 0.7.0 — Security & Supply Chain Verification
 
 - Added local npm lockfile consistency, SRI metadata, HTTPS registry and license policy checks.

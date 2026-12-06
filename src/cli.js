@@ -35,7 +35,7 @@ function parseOptions(values) {
 }
 
 function usage() {
-  console.log('VSA Engine 0.7.0\n\nCommands:\n' +
+  console.log('VSA Engine 0.8.0-dev\n\nCommands:\n' +
     '  attest [directory]\n  verify [directory]\n' +
     '  keygen [directory] [--out .vsa/keys]\n' +
     '  sign [directory] --private-key <path> [--out .vsa/signed-attestation.json]\n' +
