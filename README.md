@@ -14,12 +14,13 @@ VSA produces locally verifiable evidence about source trees, build invocations, 
 - Unresolved dependency selector reporting, strongly connected cycle detection and offline range-based advisory matching.
 - Machine-readable `vsa-dependency-intelligence-report/v1` output through `dependency-intel`.
 - Offline verification of local npm `file:` tarballs against SHA-256/SHA-384/SHA-512 SRI metadata using `artifact-integrity`.
+- Cross-manager local tarball verification for pnpm v6/v9 and Yarn Classic v1 using `cross-artifact-integrity`.
 
 The lockfile readers are deliberately bounded parsers, not full YAML/Yarn implementations. Unknown formats fail closed. pnpm v13 experimental format, full workspace protocol resolution, and complete peer-placement validation are not supported. See [Dependency Intelligence](docs/DEPENDENCY-INTELLIGENCE.md).
 
 ## Local artifact integrity verification
 
-Run `node src/cli.js artifact-integrity .` to hash local npm tarballs referenced by `file:` entries in package-lock v2/v3 and compare the bytes against the strongest supported SRI digest. The report is written to `.vsa/artifact-integrity.json`. Remote tarballs are not downloaded; pnpm/Yarn artifact verification, installed node_modules validation, archive extraction checks and publisher authentication are outside this milestone. See [Local Package Artifact Integrity Verification](docs/ARTIFACT-INTEGRITY.md).
+Run `node src/cli.js artifact-integrity .` for npm package-lock v2/v3 local tarballs. Run `node src/cli.js cross-artifact-integrity . --lockfile pnpm-lock.yaml` or use `--lockfile yarn.lock` for pnpm v6/v9 and Yarn Classic v1 local tarballs. Both commands compare local bytes against the strongest supported SRI digest and write machine-readable evidence under `.vsa/`. Yarn Berry cache checksums are intentionally excluded because they are not registry SRI. Remote tarballs are not downloaded; installed node_modules validation, archive extraction checks and publisher authentication remain outside this milestone. See [Local Package Artifact Integrity Verification](docs/ARTIFACT-INTEGRITY.md) and [Cross-Manager Local Artifact Integrity](docs/CROSS-MANAGER-ARTIFACT-INTEGRITY.md).
 
 ## What v0.7 adds
 
