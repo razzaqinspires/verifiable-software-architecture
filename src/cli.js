@@ -161,8 +161,6 @@ try {
     const summary = result.report.summary;
     console.log(summary.evaluation === 'no-local-artifacts' ? 'NO LOCAL TARBALLS FOUND' : summary.passed ? 'LOCAL ARTIFACT INTEGRITY PASSED' : 'LOCAL ARTIFACT INTEGRITY FAILED');
     console.log('Local artifacts: ' + summary.localArtifacts + '\nVerified: ' + summary.verified + '\nMismatches: ' + summary.mismatch + '\nMissing integrity: ' + summary.missingIntegrity + '\nUnavailable: ' + summary.unavailable + '\nUnsafe paths: ' + summary.unsafePath + '\nOther errors: ' + (summary.malformedIntegrity + summary.unsupportedIntegrity + summary.verificationErrors));
-      '\\nMissing integrity: ' + summary.missingIntegrity + '\\nUnavailable: ' + summary.unavailable +
-      '\\nUnsafe paths: ' + summary.unsafePath + '\\nOther errors: ' + (summary.malformedIntegrity + summary.unsupportedIntegrity + summary.verificationErrors));
     console.log('Report: ' + result.destination);
     if (!summary.passed) process.exitCode = 1;
   } else if (command === 'dependency-intel') {
