@@ -13,4 +13,4 @@
     "vsa": "node src/cli.js"
   },
   "license": "Apache-2.0"
-}\n
+}
