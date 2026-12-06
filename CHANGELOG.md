@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — Multi-Manager Dependency Graph (continued milestone)
+
+- Added pnpm v6/v9 lockfile readers and Yarn Classic v1 / Berry lockfile readers.
+- Added normalized cross-manager dependency graph output, edge kinds, unresolved selector reporting and cycle analysis.
+- Added dependency-intel CLI with explicit lockfile selection, offline advisory-feed evaluation and machine-readable report output.
+- Added parser regression fixtures and dependency-intelligence specification.
+
 ## 0.8.0 — Advanced Dependency Intelligence (continued milestone)
 
 - Added SemVer prerelease gating and rejected numeric prerelease identifiers with leading zeroes.

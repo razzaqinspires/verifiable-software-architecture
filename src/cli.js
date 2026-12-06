@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import {
   createAttestation, generateSigningKeyPair, signAttestation, verifyAttestation,
   verifySignedAttestation, addTrustedKey, listTrustedKeys, revokeTrustedKey,
@@ -9,6 +10,9 @@ import {
 } from './provenance.js';
 import { verifyArchitecture } from './architecture.js';
 import { auditSupplyChain } from './security.js';
+import {
+  analyzeNpmDependencyGraph, analyzePnpmLockfile, analyzeYarnLockfile, evaluateAdvisories,
+} from './dependency-intelligence.js';
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -36,6 +40,7 @@ function parseOptions(values) {
 
 function usage() {
   console.log('VSA Engine 0.8.0-dev\n\nCommands:\n' +
+    '  dependency-intel [directory] [--lockfile path] [--advisories path] [--out .vsa/dependency-intelligence.json]\n' +
     '  attest [directory]\n  verify [directory]\n' +
     '  keygen [directory] [--out .vsa/keys]\n' +
     '  sign [directory] --private-key <path> [--out .vsa/signed-attestation.json]\n' +
@@ -59,7 +64,7 @@ function usage() {
     '  Build commands run through the system shell and inherit the current environment.\n' +
     '  VSA records the command string but never serializes environment variables.\n' +
     '  Do not put credentials or secrets in command text. Review generated evidence before sharing it.\n' +
-    '  Only npm package-lock v2/v3 is currently parsed for resolved dependency records.\n' +
+    '  Dependency graph supports npm package-lock v2/v3, pnpm lockfile v6/v9, Yarn Classic v1 and Yarn Berry metadata lockfiles.\n' +
     '  SBOM exports do not make license-compliance or SLSA/in-toto conformance claims.');
 }
 
@@ -145,6 +150,67 @@ try {
     const output = path.resolve(directory, options.out ?? '.vsa/sbom.cdx.json');
     const result = await exportCycloneDx(input, output);
     console.log('CycloneDX SBOM created: ' + result.destination + '\nComponents: ' + result.componentCount);
+
+  } else if (command === 'dependency-intel') {
+    const root = path.resolve(directory);
+    const candidates = ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'];
+    let lockfile = options.lockfile;
+    if (!lockfile) {
+      const present = [];
+      for (const candidate of candidates) {
+        try { await access(path.join(root, candidate)); present.push(candidate); } catch {}
+      }
+      if (present.length === 0) throw new Error('No supported lockfile found (package-lock.json, pnpm-lock.yaml, yarn.lock)');
+      if (present.length > 1) throw new Error('Multiple lockfiles found; select one explicitly with --lockfile');
+      [lockfile] = present;
+    }
+    const inputPath = path.resolve(root, lockfile);
+    const relativeInput = path.relative(root, inputPath);
+    if (!relativeInput || relativeInput === '..' || relativeInput.startsWith('..' + path.sep) || path.isAbsolute(relativeInput)) {
+      throw new Error('--lockfile must identify a file inside the selected project directory');
+    }
+    const source = await readFile(inputPath, 'utf8');
+    let graph;
+    if (path.basename(inputPath) === 'package-lock.json') {
+      graph = analyzeNpmDependencyGraph(JSON.parse(source));
+      graph.packageManager = 'npm';
+    } else if (path.basename(inputPath) === 'pnpm-lock.yaml') {
+      graph = analyzePnpmLockfile(source);
+    } else if (path.basename(inputPath) === 'yarn.lock') {
+      graph = analyzeYarnLockfile(source);
+    } else {
+      throw new Error('Unsupported dependency lockfile name: ' + path.basename(inputPath));
+    }
+    let riskReport = null;
+    let advisoryEvidence = { status: 'not-evaluated', reason: 'No operator-supplied advisory feed was provided' };
+    if (options.advisories) {
+      const feedPath = path.resolve(root, options.advisories);
+      const feed = JSON.parse(await readFile(feedPath, 'utf8'));
+      riskReport = evaluateAdvisories(graph, feed);
+      advisoryEvidence = { status: 'evaluated', matchedFindings: riskReport.summary.findings };
+    }
+    const report = {
+      format: 'vsa-dependency-intelligence-report/v1',
+      packageManager: graph.packageManager,
+      lockfile: relativeInput.split(path.sep).join('/'),
+      summary: graph.summary,
+      graph,
+      advisoryEvidence,
+      riskReport,
+    };
+    const evidenceRoot = path.resolve(root, '.vsa');
+    const destination = path.resolve(root, options.out ?? '.vsa/dependency-intelligence.json');
+    const relativeOutput = path.relative(evidenceRoot, destination);
+    if (relativeOutput === '..' || relativeOutput.startsWith('..' + path.sep) || path.isAbsolute(relativeOutput)) {
+      throw new Error('--out must remain inside the project .vsa evidence directory');
+    }
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, JSON.stringify(report, null, 2) + '\n', { flag: 'w' });
+    console.log('DEPENDENCY INTELLIGENCE COMPLETED');
+    console.log('Package manager: ' + graph.packageManager + '\nPackages: ' + graph.summary.packages + '\nEdges: ' + graph.summary.edges + '\nUnresolved: ' + graph.summary.unresolved + '\nCycles: ' + graph.summary.cycles);
+    console.log('Advisory evaluation: ' + advisoryEvidence.status);
+    console.log('Report: ' + destination);
+    if (graph.summary.unresolved > 0 || graph.summary.cycles > 0) process.exitCode = 1;
   } else if (command === 'architecture-check') {
     const result = await verifyArchitecture(directory, options.policy ?? 'vsa.architecture.json', options.out ?? '.vsa/architecture-report.json');
     console.log(result.report.valid ? 'ARCHITECTURE POLICY PASSED' : 'ARCHITECTURE POLICY FAILED');

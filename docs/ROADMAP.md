@@ -70,14 +70,17 @@ Limitations: no tarball download/re-hashing, no registry authentication, no semv
 
 ## v0.8 — Advanced Dependency Intelligence (in progress)
 
-Implemented initial milestone:
+Implemented prototype scope:
 - Deterministic npm package-lock v2/v3 dependency graph with nested dependency resolution.
+- pnpm lockfile v6/v9 graph parsing and Yarn Classic v1 / Berry metadata-based graph parsing.
+- Normalized cross-manager dependency graph output with unresolved selector reporting and deterministic cycle analysis.
+- CLI lockfile selection, advisory-feed evaluation and JSON evidence output under .vsa/.
 - Runtime, optional and peer dependency edges; optional peer metadata; unresolved dependency reporting and strongly connected component cycle detection.
 - Built-in semantic-version range evaluator for exact versions, comparators, caret, tilde, wildcards, hyphen ranges and OR sets, including prerelease gating and numeric prerelease identifier validation.
 - Offline range-based advisory matching across direct and transitive package nodes.
 - Machine-readable vsa-dependency-intelligence-report/v1 output and dependency-intel CLI command.
 
-Not yet implemented: pnpm/Yarn lockfile parsers, local tarball hash verification, signed security-audit evidence, complete npm peer dependency placement/peer-set validation, full npm-semver compatibility, OSV event schema, or proof of exploitability. The evaluator supports a documented subset and is not a drop-in replacement for npm semver.
+Not yet implemented: pnpm v13 experimental format, full YAML/Yarn grammar support, workspace protocol resolution, local tarball hash verification, signed security-audit evidence, complete peer placement/peer-set validation, full npm-semver compatibility, OSV event schema, or proof of exploitability. The evaluator supports a documented subset and is not a drop-in replacement for npm semver.
 
 ## v1.0 — Independent verification release
 

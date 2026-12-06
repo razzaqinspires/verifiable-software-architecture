@@ -2,10 +2,19 @@
 
 **An independent research engine for verifiable software integrity, build provenance, dependency evidence, and architecture policy research.**
 
-> **Release:** v0.7.0 — Security & Supply Chain Verification  
+> **Release:** v0.8.0 — Advanced Dependency Intelligence (in progress)  
 > **Maturity:** Experimental research prototype; not production security certification software.
 
 VSA produces locally verifiable evidence about source trees, build invocations, inputs, dependencies, output artifacts, and architecture constraints. The core uses Node.js built-in APIs and has no runtime external dependencies. It requires no AI provider or hosted verification service.
+
+## What v0.8 adds
+
+- Deterministic dependency graphs from npm package-lock v2/v3, pnpm lockfile v6/v9, Yarn Classic v1 and Yarn Berry lockfiles.
+- Runtime, optional and peer dependency relationship evidence where present in the source lockfile.
+- Unresolved dependency selector reporting, strongly connected cycle detection and offline range-based advisory matching.
+- Machine-readable `vsa-dependency-intelligence-report/v1` output through `dependency-intel`.
+
+The lockfile readers are deliberately bounded parsers, not full YAML/Yarn implementations. Unknown formats fail closed. pnpm v13 experimental format, full workspace protocol resolution, and complete peer-placement validation are not supported. See [Dependency Intelligence](docs/DEPENDENCY-INTELLIGENCE.md).
 
 ## What v0.7 adds
 
@@ -77,6 +86,12 @@ Requirements: Node.js 22 or newer.
     node src/cli.js sbom-cyclonedx .
     node src/cli.js sbom-spdx .
 
+    # Dependency graph (auto-detect a single lockfile)
+    node src/cli.js dependency-intel .
+
+    # Or select a lockfile explicitly
+    node src/cli.js dependency-intel . --lockfile pnpm-lock.yaml
+
     # Architecture policy
     node src/cli.js architecture-check .
 
@@ -107,7 +122,9 @@ Provenance verification is a separate check. It re-measures every recorded mater
 | verify-provenance [directory] | Re-measure materials and output artifacts |
 | sbom-cyclonedx [directory] | Export dependency evidence as CycloneDX 1.5 JSON |
 | sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON |
-| architecture-check [directory] | Evaluate module boundaries and dependency policy |\n| security-audit [directory] | Audit npm lockfile evidence against security policy |
+| architecture-check [directory] | Evaluate module boundaries and dependency policy |
+| dependency-intel [directory] | Build normalized npm/pnpm/Yarn dependency graph and evaluate an optional offline advisory feed |
+| security-audit [directory] | Audit npm lockfile evidence against security policy |
 
 See [Architecture Policy Engine](docs/ARCHITECTURE-POLICY.md) for policy schema and scanner boundaries.
 
