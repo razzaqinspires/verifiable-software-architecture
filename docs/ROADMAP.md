@@ -79,8 +79,10 @@ Implemented prototype scope:
 - Built-in semantic-version range evaluator for exact versions, comparators, caret, tilde, wildcards, hyphen ranges and OR sets, including prerelease gating and numeric prerelease identifier validation.
 - Offline range-based advisory matching across direct and transitive package nodes.
 - Machine-readable vsa-dependency-intelligence-report/v1 output and dependency-intel CLI command.
+- Local npm file: tarball verification against strongest supported SHA-256/SHA-384/SHA-512 SRI metadata, streaming hashes, path containment checks and before/after file identity checks.
+- Machine-readable vsa-artifact-integrity-report/v1 evidence and artifact-integrity CLI command.
 
-Not yet implemented: pnpm v13 experimental format, full YAML/Yarn grammar support, workspace protocol resolution, local tarball hash verification, signed security-audit evidence, complete peer placement/peer-set validation, full npm-semver compatibility, OSV event schema, or proof of exploitability. The evaluator supports a documented subset and is not a drop-in replacement for npm semver.
+Not yet implemented: pnpm v13 experimental format, full YAML/Yarn grammar support, workspace protocol resolution, pnpm/Yarn local artifact verification, signed security-audit evidence, complete peer placement/peer-set validation, full npm-semver compatibility, OSV event schema, or proof of exploitability. The evaluator supports a documented subset and is not a drop-in replacement for npm semver.
 
 ## v1.0 — Independent verification release
 

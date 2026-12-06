@@ -10,6 +10,7 @@ import {
 } from './provenance.js';
 import { verifyArchitecture } from './architecture.js';
 import { auditSupplyChain } from './security.js';
+import { verifyLocalPackageArtifacts } from './artifact-integrity.js';
 import {
   analyzeNpmDependencyGraph, analyzePnpmLockfile, analyzeYarnLockfile, evaluateAdvisories,
 } from './dependency-intelligence.js';
@@ -41,6 +42,7 @@ function parseOptions(values) {
 function usage() {
   console.log('VSA Engine 0.8.0-dev\n\nCommands:\n' +
     '  dependency-intel [directory] [--lockfile path] [--advisories path] [--out .vsa/dependency-intelligence.json]\n' +
+    '  artifact-integrity [directory] [--lockfile package-lock.json] [--out .vsa/artifact-integrity.json]\n' +
     '  attest [directory]\n  verify [directory]\n' +
     '  keygen [directory] [--out .vsa/keys]\n' +
     '  sign [directory] --private-key <path> [--out .vsa/signed-attestation.json]\n' +
@@ -151,6 +153,18 @@ try {
     const result = await exportCycloneDx(input, output);
     console.log('CycloneDX SBOM created: ' + result.destination + '\nComponents: ' + result.componentCount);
 
+  } else if (command === 'artifact-integrity') {
+    const result = await verifyLocalPackageArtifacts(directory, {
+      lockfile: options.lockfile ?? 'package-lock.json',
+      out: options.out ?? '.vsa/artifact-integrity.json',
+    });
+    const summary = result.report.summary;
+    console.log(summary.evaluation === 'no-local-artifacts' ? 'NO LOCAL TARBALLS FOUND' : summary.passed ? 'LOCAL ARTIFACT INTEGRITY PASSED' : 'LOCAL ARTIFACT INTEGRITY FAILED');
+    console.log('Local artifacts: ' + summary.localArtifacts + '\nVerified: ' + summary.verified + '\nMismatches: ' + summary.mismatch + '\nMissing integrity: ' + summary.missingIntegrity + '\nUnavailable: ' + summary.unavailable + '\nUnsafe paths: ' + summary.unsafePath + '\nOther errors: ' + (summary.malformedIntegrity + summary.unsupportedIntegrity + summary.verificationErrors));
+      '\\nMissing integrity: ' + summary.missingIntegrity + '\\nUnavailable: ' + summary.unavailable +
+      '\\nUnsafe paths: ' + summary.unsafePath + '\\nOther errors: ' + (summary.malformedIntegrity + summary.unsupportedIntegrity + summary.verificationErrors));
+    console.log('Report: ' + result.destination);
+    if (!summary.passed) process.exitCode = 1;
   } else if (command === 'dependency-intel') {
     const root = path.resolve(directory);
     const candidates = ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'];

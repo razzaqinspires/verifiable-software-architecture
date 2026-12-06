@@ -13,8 +13,13 @@ VSA produces locally verifiable evidence about source trees, build invocations, 
 - Runtime, optional and peer dependency relationship evidence where present in the source lockfile.
 - Unresolved dependency selector reporting, strongly connected cycle detection and offline range-based advisory matching.
 - Machine-readable `vsa-dependency-intelligence-report/v1` output through `dependency-intel`.
+- Offline verification of local npm `file:` tarballs against SHA-256/SHA-384/SHA-512 SRI metadata using `artifact-integrity`.
 
 The lockfile readers are deliberately bounded parsers, not full YAML/Yarn implementations. Unknown formats fail closed. pnpm v13 experimental format, full workspace protocol resolution, and complete peer-placement validation are not supported. See [Dependency Intelligence](docs/DEPENDENCY-INTELLIGENCE.md).
+
+## Local artifact integrity verification
+
+Run `node src/cli.js artifact-integrity .` to hash local npm tarballs referenced by `file:` entries in package-lock v2/v3 and compare the bytes against the strongest supported SRI digest. The report is written to `.vsa/artifact-integrity.json`. Remote tarballs are not downloaded; pnpm/Yarn artifact verification, installed node_modules validation, archive extraction checks and publisher authentication are outside this milestone. See [Local Package Artifact Integrity Verification](docs/ARTIFACT-INTEGRITY.md).
 
 ## What v0.7 adds
 
@@ -124,6 +129,7 @@ Provenance verification is a separate check. It re-measures every recorded mater
 | sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON |
 | architecture-check [directory] | Evaluate module boundaries and dependency policy |
 | dependency-intel [directory] | Build normalized npm/pnpm/Yarn dependency graph and evaluate an optional offline advisory feed |
+| artifact-integrity [directory] | Verify local npm file: tarball bytes against lockfile SRI metadata |
 | security-audit [directory] | Audit npm lockfile evidence against security policy |
 
 See [Architecture Policy Engine](docs/ARCHITECTURE-POLICY.md) for policy schema and scanner boundaries.

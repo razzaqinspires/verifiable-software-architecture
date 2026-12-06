@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 — Local Package Artifact Integrity Verification
+
+- Added offline verification of local npm `file:` tarball artifacts against package-lock v2/v3 SRI metadata.
+- Added streaming SHA-256/SHA-384/SHA-512 hashing and strongest-supported-SRI comparison.
+- Added lockfile and artifact regular-file checks, symlink/path containment rejection, and before/after file identity checks.
+- Added machine-readable `vsa-artifact-integrity-report/v1` evidence and the `artifact-integrity` CLI command.
+- Added negative tests for mismatched bytes, missing/malformed/unsupported integrity, unsafe paths, symlinks, missing artifacts and report path traversal.
+
+
 ## 0.8.0 — Multi-Manager Dependency Graph (continued milestone)
 
 - Added pnpm v6/v9 lockfile readers and Yarn Classic v1 / Berry lockfile readers.
