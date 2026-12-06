@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 — Cross-Manager Local Artifact Integrity
+
+- Added offline local tarball verification for pnpm lockfile v6/v9 and Yarn Classic v1.
+- Added SHA-256/SHA-384/SHA-512 SRI verification, bounded streaming hashes, path containment and file identity checks.
+- Added unified `vsa-cross-manager-artifact-integrity/v1` evidence and `cross-artifact-integrity` CLI command.
+- Explicitly excluded Yarn Berry cache checksums, pnpm v13, remote artifacts, workspace directories and Git sources.
+- Added positive and negative regression fixtures and implementation scope documentation.
+
 ## 0.8.0 — Local Package Artifact Integrity Verification
 
 - Added offline verification of local npm `file:` tarball artifacts against package-lock v2/v3 SRI metadata.
