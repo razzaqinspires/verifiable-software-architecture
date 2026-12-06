@@ -51,7 +51,7 @@ function parsePnpm(text) {
       if (raw.startsWith('{')) {
         for (const pair of raw.slice(1, -1).split(',')) {
           const m = /^\s*([^:]+):\s*(.*?)\s*$/.exec(pair);
-          if (m) current[m[1].trim()] = m[2].replace(/^['"]|['"]$/g, '');
+          if (m) current[m[1].trim() === 'integrity' ? 'integrity' : 'resolved'] = m[2].replace(/^['"]|['"]$/g, '');
         }
       }
       continue;
