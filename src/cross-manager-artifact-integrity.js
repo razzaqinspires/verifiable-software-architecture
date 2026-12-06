@@ -36,7 +36,7 @@ function parsePnpm(text) {
   for (const line of lines) {
     const trimmed = line.trim(), indent = line.length - line.trimStart().length;
     if (trimmed === 'packages:') { section = true; current = null; continue; }
-    if (section && indent === 0 && trimmed && !trimmed.startsWith('#')) { section = false; current = null; }
+    if (section && indent === 0 && trimmed && !trimmed.startsWith('#')) { if (current?.resolved?.startsWith('file:')) out.push(current); section = false; current = null; }
     if (!section || !trimmed || trimmed.startsWith('#')) continue;
     if (indent === 2 && trimmed.endsWith(':')) {
       if (current?.resolved?.startsWith('file:')) out.push(current);
