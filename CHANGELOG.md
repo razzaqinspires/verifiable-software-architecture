@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 — Advanced Dependency Intelligence (continued milestone)
+
+- Added SemVer prerelease gating and rejected numeric prerelease identifiers with leading zeroes.
+- Added explicit peer dependency graph edges and optional peer metadata handling.
+- Added regression coverage for prerelease matching, required peers and optional peers.
+
 ## 0.8.0 — Advanced Dependency Intelligence (initial milestone)
 
 - Added deterministic npm dependency graph with nested package resolution, unresolved edges and cycle detection.

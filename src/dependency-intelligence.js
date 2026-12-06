@@ -3,7 +3,9 @@ function parseVersion(input) {
   if (typeof input !== 'string') return null;
   const m = VERSION.exec(input.trim());
   if (!m) return null;
-  const prerelease = m[4] ? m[4].split('.').map((x) => /^\d+$/.test(x) ? Number(x) : x) : [];
+  const identifiers = m[4] ? m[4].split('.') : [];
+  if (identifiers.some((x) => /^0\d+$/.test(x))) return null;
+  const prerelease = identifiers.map((x) => /^\d+$/.test(x) ? Number(x) : x);
   return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]), prerelease };
 }
 function compare(a, b) {
@@ -67,7 +69,19 @@ export function satisfies(versionText, rangeText) {
   const version = parseVersion(versionText);
   if (!version) throw new Error('Invalid installed semantic version: ' + versionText);
   if (typeof rangeText !== 'string' || !rangeText.trim()) throw new Error('Version range must be a non-empty string');
-  return rangeText.split('||').some((part) => partialRange(part)(version));
+  return rangeText.split('||').some((part) => {
+    const predicate = partialRange(part);
+    if (!predicate(version)) return false;
+    if (!version.prerelease.length) return true;
+    // SemVer excludes prereleases unless this comparator set explicitly mentions
+    // a prerelease for the same major.minor.patch tuple.
+    const mentionsSameCorePrerelease = part.split(/\s+/).some((token) => {
+      const match = /(?:^|[<>=~^])?(\d+)\.(\d+)\.(\d+)-[0-9A-Za-z.-]+/.exec(token);
+      return match && Number(match[1]) === version.major &&
+        Number(match[2]) === version.minor && Number(match[3]) === version.patch;
+    });
+    return Boolean(mentionsSameCorePrerelease);
+  });
 }
 function packageName(lockPath, record) {
   if (typeof record.name === 'string' && record.name) return record.name;
@@ -95,15 +109,27 @@ export function analyzeNpmDependencyGraph(lock) {
     if (!lockPath || !lockPath.includes('node_modules/') || !item || item.link === true || typeof item.version !== 'string') continue;
     const name = packageName(lockPath, item);
     if (!name) continue;
-    records.set(lockPath, { path: lockPath, name, version: item.version, dependencies: { ...item.dependencies, ...item.optionalDependencies }, peerDependencies: item.peerDependencies ?? {} });
+    records.set(lockPath, {
+      path: lockPath, name, version: item.version,
+      dependencies: { ...item.dependencies, ...item.optionalDependencies },
+      peerDependencies: item.peerDependencies ?? {},
+      peerDependenciesMeta: item.peerDependenciesMeta ?? {},
+    });
   }
   const edges = [];
   const unresolved = [];
   for (const record of records.values()) {
     for (const [dependency, range] of Object.entries(record.dependencies)) {
       const targetPath = resolvePackagePath(record.path, dependency, records);
-      if (targetPath) edges.push({ from: record.path, to: targetPath, dependency, range, kind: Object.hasOwn(record.peerDependencies, dependency) ? 'peer-or-runtime' : 'runtime' });
-      else unresolved.push({ from: record.path, dependency, range });
+      if (targetPath) edges.push({ from: record.path, to: targetPath, dependency, range, kind: 'runtime' });
+      else unresolved.push({ from: record.path, dependency, range, kind: 'runtime' });
+    }
+    for (const [dependency, range] of Object.entries(record.peerDependencies)) {
+      if (Object.hasOwn(record.dependencies, dependency)) continue;
+      const targetPath = resolvePackagePath(record.path, dependency, records);
+      const optional = record.peerDependenciesMeta?.[dependency]?.optional === true;
+      if (targetPath) edges.push({ from: record.path, to: targetPath, dependency, range, kind: 'peer', optional });
+      else if (!optional) unresolved.push({ from: record.path, dependency, range, kind: 'peer' });
     }
   }
   edges.sort((a, b) => a.from.localeCompare(b.from) || a.dependency.localeCompare(b.dependency) || a.to.localeCompare(b.to));

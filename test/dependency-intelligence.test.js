@@ -43,3 +43,32 @@ test('range advisory matches transitive nodes', () => {
   ] });
   assert.equal(result.summary.findings, 1);
 });
+
+test('semver prerelease gating and identifier validation follow core SemVer rules', () => {
+  assert.equal(satisfies('1.2.3-beta.2', '^1.2.3'), false);
+  assert.equal(satisfies('1.2.3-beta.2', '>=1.2.3-beta.1 <1.2.4'), true);
+  assert.equal(satisfies('1.2.4-beta.1', '>=1.2.3-beta.1 <1.2.5'), false);
+  assert.throws(() => satisfies('1.2.3-01', '*'), /Invalid installed/);
+  assert.equal(satisfies('1.2.3+build.7', '1.2.3'), true);
+});
+test('npm graph resolves peer dependencies and distinguishes optional peers', () => {
+  const graph = analyzeNpmDependencyGraph({ packages: {
+    'node_modules/plugin': {
+      version: '1.0.0',
+      peerDependencies: { host: '^2.0.0', optionalHost: '^1.0.0' },
+      peerDependenciesMeta: { optionalHost: { optional: true } },
+    },
+    'node_modules/host': { version: '2.3.0' },
+  } });
+  assert.equal(graph.summary.edges, 1);
+  assert.equal(graph.edges[0].kind, 'peer');
+  assert.equal(graph.edges[0].dependency, 'host');
+  assert.equal(graph.summary.unresolved, 0);
+});
+test('npm graph reports unresolved required peer dependencies', () => {
+  const graph = analyzeNpmDependencyGraph({ packages: {
+    'node_modules/plugin': { version: '1.0.0', peerDependencies: { host: '^2.0.0' } },
+  } });
+  assert.equal(graph.summary.unresolved, 1);
+  assert.equal(graph.unresolved[0].kind, 'peer');
+});
