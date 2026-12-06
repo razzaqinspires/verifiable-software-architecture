@@ -36,8 +36,8 @@ function localArtifactPath(root, resolved) {
 function parseIntegrity(value) {
   if (typeof value !== 'string' || !value.trim()) return { status: 'missing-integrity', candidates: [] };
   const candidates = [];
-  for (const token of value.trim().split(/\\s+/)) {
-    const match = /^([A-Za-z0-9]+)-([A-Za-z0-9+/]+={0,2})(?:\\?.*)?$/.exec(token);
+  for (const token of value.trim().split(/\s+/)) {
+    const match = /^([A-Za-z0-9]+)-([A-Za-z0-9+/]+={0,2})(?:\?.*)?$/.exec(token);
     if (!match) return { status: 'malformed-integrity', candidates: [] };
     const [, algorithm, encoded] = match;
     const bytes = Buffer.from(encoded, 'base64');
