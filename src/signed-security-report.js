@@ -1,6 +1,6 @@
 import { createHash, createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, readFile, realpath, mkdir, open, rename, unlink } from 'node:fs/promises';
+import { lstat, realpath, mkdir, open, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { canonicalJson } from './core.js';
 
@@ -23,10 +23,13 @@ async function safeInput(root, relative, label) {
   if (!rel || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) throw new Error(label + ' must remain inside project root');
   const info = await lstat(file, { bigint: true });
   if (info.isSymbolicLink() || !info.isFile()) throw new Error(label + ' must be a regular non-symlink file');
+  const resolved = await realpath(file);
+  const realRelative = path.relative(root, resolved);
+  if (!realRelative || realRelative === '..' || realRelative.startsWith('..' + path.sep) || path.isAbsolute(realRelative)) throw new Error(label + ' resolves outside project root');
   const handle = await open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
     const before = await handle.stat({ bigint: true });
-    if (before.dev !== info.dev || before.ino !== info.ino) throw new Error(label + ' identity changed before reading');
+    if (before.dev !== info.dev || before.ino !== info.ino || before.size !== info.size || before.mtimeNs !== info.mtimeNs || before.ctimeNs !== info.ctimeNs) throw new Error(label + ' identity changed before reading');
     const bytes = await handle.readFile();
     const after = await handle.stat({ bigint: true });
     if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size ||
@@ -56,9 +59,8 @@ export async function signSecurityReport(directory, options = {}) {
   try { report = JSON.parse(input.bytes.toString('utf8')); } catch (error) { throw new Error('Security report is invalid JSON: ' + error.message); }
   if (report?.format !== REPORT_FORMAT) throw new Error('Input is not a vsa-security-report/v1 report');
   const keyPath = path.resolve(root, options.privateKey ?? '.vsa/keys/ed25519-private.pem');
-  const keyInfo = await lstat(keyPath);
-  if (keyInfo.isSymbolicLink() || !keyInfo.isFile()) throw new Error('Private key must be a regular non-symlink file');
-  const privateKey = createPrivateKey(await readFile(keyPath));
+  const keyInput = await safeInput(root, options.privateKey ?? '.vsa/keys/ed25519-private.pem', 'Private key');
+  const privateKey = createPrivateKey(keyInput.bytes);
   if (privateKey.asymmetricKeyType !== 'ed25519') throw new Error('Signing key must be Ed25519');
   const publicKey = createPublicKey(privateKey);
   const payload = { format: REPORT_FORMAT, report, reportBytes: input.bytes.toString('base64'), reportSha256: hash(input.bytes) };
@@ -94,9 +96,8 @@ export async function verifySecurityReport(directory, options = {}) {
   const signature = Buffer.from(envelope.signature.value, 'base64');
   if (signature.length !== 64 || signature.toString('base64') !== envelope.signature.value) throw new Error('Ed25519 signature must be canonical 64-byte base64');
   const keyPath = path.resolve(root, options.trustedKey ?? '.vsa/keys/ed25519-public.pem');
-  const keyInfo = await lstat(keyPath);
-  if (keyInfo.isSymbolicLink() || !keyInfo.isFile()) throw new Error('Trusted public key must be a regular non-symlink file');
-  const publicKey = createPublicKey(await readFile(keyPath));
+  const keyInput = await safeInput(root, options.trustedKey ?? '.vsa/keys/ed25519-public.pem', 'Trusted public key');
+  const publicKey = createPublicKey(keyInput.bytes);
   if (publicKey.asymmetricKeyType !== 'ed25519') throw new Error('Trusted key must be Ed25519');
   const keyId = fingerprint(publicKey);
   if (keyId !== envelope.signature.keyId) throw new Error('Trusted public key fingerprint does not match signed report');
