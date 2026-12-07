@@ -39,7 +39,7 @@ test('rejects a modified signature envelope', async (t) => {
   const file = path.join(root, '.vsa/signed-security-report.json');
   const envelope = JSON.parse(await readFile(file, 'utf8')); envelope.payload.report.passed = false;
   await writeFile(file, JSON.stringify(envelope));
-  await assert.rejects(() => verifySecurityReport(root), /signature verification failed/);
+  await assert.rejects(() => verifySecurityReport(root), /Embedded report object does not match bound report bytes|signature verification failed/);
 });
 test('rejects an unrelated trusted public key', async (t) => {
   const root = await fixture(t);
