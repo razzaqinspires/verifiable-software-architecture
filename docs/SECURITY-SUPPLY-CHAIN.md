@@ -28,3 +28,8 @@ The offline input format is vsa-advisory-feed/v1. Each record includes a unique 
 - License metadata is observed text. Exact-string policy checks do not interpret compound SPDX expressions, exceptions, dual licensing, or legal obligations.
 - Advisory matching uses exact versions only and depends entirely on the supplied offline feed. No network query or current-vulnerability guarantee is made.
 - This is a research prototype, not a vulnerability scanner certification, legal opinion, malware detector, or complete supply-chain assurance system.
+
+
+## Signed report evidence
+
+Reports can be signed after audit using the Ed25519 `sign-security-report` command and verified using an independently authenticated public key. See [Signed Security Evidence](SIGNED-SECURITY-EVIDENCE.md). A signature authenticates the signed report bytes to a key, not the key owner's real-world identity.

@@ -10,6 +10,7 @@ import {
 } from './provenance.js';
 import { verifyArchitecture } from './architecture.js';
 import { auditSupplyChain } from './security.js';
+import { signSecurityReport, verifySecurityReport } from './signed-security-report.js';
 import { verifyLocalPackageArtifacts } from './artifact-integrity.js';
 import { verifyCrossManagerArtifacts } from './cross-manager-artifact-integrity.js';
 import { auditArchives } from './archive-audit.js';
@@ -257,6 +258,14 @@ try {
     for (const finding of result.report.findings) console.log('[' + finding.ruleId + '] ' + finding.kind + ': ' + (finding.package ?? finding.group ?? finding.message ?? ''));
     console.log('Report: ' + result.destination);
     if (!result.report.passed) process.exitCode = 1;
+  } else if (command === 'sign-security-report') {
+    const result = await signSecurityReport(directory, { report: options.report, privateKey: options['private-key'], out: options.out });
+    console.log('SECURITY REPORT SIGNED\\nKey ID: ' + result.keyId + '\\nReport SHA-256: ' + result.reportSha256 + '\\nEnvelope: ' + result.destination);
+  } else if (command === 'verify-security-report') {
+    const result = await verifySecurityReport(directory, { signedReport: options['signed-report'], report: options.report, trustedKey: options['trusted-key'] });
+    console.log(result.valid ? 'SIGNED SECURITY REPORT VERIFIED' : 'SIGNED SECURITY REPORT FAILED');
+    console.log('Signature: ' + (result.signatureValid ? 'VALID' : 'INVALID') + '\\nCurrent report: ' + (result.reportMatches ? 'MATCH' : 'MISMATCH') + '\\nKey ID: ' + result.keyId + '\\nReport SHA-256: ' + result.reportSha256);
+    if (!result.valid) process.exitCode = 1;
   } else if (command === 'sbom-spdx') {
     const input = path.resolve(directory, options.provenance ?? '.vsa/provenance.json');
     const output = path.resolve(directory, options.out ?? '.vsa/sbom.spdx.json');

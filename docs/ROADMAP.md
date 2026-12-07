@@ -65,6 +65,7 @@ Implemented prototype scope:
 - Exact observed-license allow/deny policy and explicit handling of unknown license metadata.
 - Offline operator-supplied `vsa-advisory-feed/v1` exact-package/exact-version matching.
 - Machine-readable `vsa-security-report/v1`, input digests and non-zero exit on blocking findings.
+- Ed25519 signed security-report envelope with domain-separated canonical signature payload, exact report-byte digest binding, explicit trusted public-key fingerprint checks, and tamper detection.
 
 Limitations: no tarball download/re-hashing, no registry authentication, no semver-range advisory evaluation, no automatic feed refresh, no SPDX expression parser, no Yarn/pnpm support, and no claim of complete vulnerability coverage.
 
@@ -84,7 +85,7 @@ Implemented prototype scope:
 - Non-extracting TAR/TGZ structural audit: header checksums, member path traversal, duplicate paths, link targets, unsupported special files, truncation, and configurable entry/expanded-size limits.
 - Machine-readable npm and cross-manager artifact integrity evidence with dedicated CLI commands.
 
-Not yet implemented: pnpm v13 experimental format, full YAML/Yarn grammar support, workspace protocol resolution, Yarn Berry cache-archive verification, pnpm v13 experimental format, signed security-audit evidence, complete peer placement/peer-set validation, full npm-semver compatibility, OSV event schema, or proof of exploitability. The evaluator supports a documented subset and is not a drop-in replacement for npm semver.
+Not yet implemented: pnpm v13 experimental format, full YAML/Yarn grammar support, workspace protocol resolution, Yarn Berry cache-archive verification, pnpm v13 experimental format, trust-store-integrated security-report verification, signed advisory feeds, complete peer placement/peer-set validation, full npm-semver compatibility, OSV event schema, or proof of exploitability. The evaluator supports a documented subset and is not a drop-in replacement for npm semver.
 
 ## v1.0 — Independent verification release
 

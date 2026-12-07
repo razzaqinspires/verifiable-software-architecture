@@ -30,6 +30,7 @@ Run `node src/cli.js artifact-integrity .` for npm package-lock v2/v3 local tarb
 - Exact observed-license allow/deny policy.
 - Offline, operator-supplied exact-version advisory feed matching.
 - Machine-readable `vsa-security-report/v1` evidence with non-zero exit on blocking findings.
+- Ed25519-signed security report envelopes with exact report-byte binding and explicit trusted public-key verification.
 
 Vulnerability evaluation is explicitly `not-evaluated` when no advisory feed is supplied. Integrity metadata is not verified against downloaded tarball bytes; advisory matching does not interpret semver ranges. See [Security & Supply Chain Verification](docs/SECURITY-SUPPLY-CHAIN.md).
 
@@ -145,6 +146,7 @@ Start with the [Concept Index](docs/CONCEPT-INDEX.md), then review:
 - [Formal Model and Hash Formulas](docs/FORMAL-MODEL.md)
 - [Build Provenance & Dependency Evidence](docs/BUILD-PROVENANCE.md)
 - [Security & Supply Chain Verification](docs/SECURITY-SUPPLY-CHAIN.md)
+- [Signed Security Evidence](docs/SIGNED-SECURITY-EVIDENCE.md)
 - [Local Package Artifact Integrity](docs/ARTIFACT-INTEGRITY.md)
 - [Cross-Manager Local Artifact Integrity](docs/CROSS-MANAGER-ARTIFACT-INTEGRITY.md)
 - [Archive Structural Audit](docs/ARCHIVE-AUDIT.md)

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.8.0 — Signed Security Evidence
+
+- Added Ed25519 signing and verification for `vsa-security-report/v1` reports.
+- Added domain-separated canonical signature payloads and SHA-256 binding to the exact serialized report bytes.
+- Added explicit public-key fingerprint verification and tamper detection for both signed envelopes and current report files.
+- Added `sign-security-report` and `verify-security-report` CLI commands.
+- Added tests for successful verification, report tampering, envelope tampering, untrusted keys, unsupported report formats and unsafe paths.
+
+# Changelog
+
 ## 0.8.0 — Archive Structural Audit
 
 - Added non-extracting TAR/TGZ inspection with header checksum validation.
