@@ -89,6 +89,10 @@ test('audit writes a machine-readable report and rejects unsafe artifact paths',
   assert.equal(result.report.summary.failed, 1);
   assert.equal(result.report.artifacts[1].status, 'unsafe-path');
 });
+test('enforces compressed archive size limit before parsing', async (t) => {
+  const f = await fixture(t, '.tar', tar([{ name: 'package/a', data: 'x' }]));
+  await assert.rejects(() => inspectTarArchive(f.filename, { maxCompressedBytes: 1 }), /Compressed archive size limit/);
+});
 test('rejects gzip data with a plain tar extension', async (t) => {
   const f = await fixture(t, '.tar', gzipSync(tar([{ name: 'package/a', data: 'x' }])));
   await assert.rejects(() => inspectTarArchive(f.filename), /must use/);

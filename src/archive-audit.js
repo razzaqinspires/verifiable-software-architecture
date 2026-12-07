@@ -9,6 +9,7 @@ const BLOCK = 512;
 const MAX_ENTRIES = 100_000;
 const MAX_FILE_BYTES = 512 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 1024 * 1024 * 1024;
+const MAX_COMPRESSED_BYTES = 512 * 1024 * 1024;
 const MAX_METADATA_BYTES = 1024 * 1024;
 
 class ByteReader {
@@ -106,9 +107,12 @@ export async function inspectTarArchive(filename, options = {}) {
   const maxEntries = options.maxEntries ?? MAX_ENTRIES;
   const maxFileBytes = options.maxFileBytes ?? MAX_FILE_BYTES;
   const maxTotalBytes = options.maxTotalBytes ?? MAX_TOTAL_BYTES;
+  const maxCompressedBytes = options.maxCompressedBytes ?? MAX_COMPRESSED_BYTES;
+  if (!Number.isSafeInteger(maxCompressedBytes) || maxCompressedBytes < 1) throw new Error('Invalid compressed archive size limit');
   const absolute = path.resolve(filename);
   const beforePath = await lstat(absolute, { bigint: true });
   if (beforePath.isSymbolicLink() || !beforePath.isFile()) throw new Error('Archive must be a regular non-symlink file');
+  if (beforePath.size > BigInt(maxCompressedBytes)) throw new Error('Compressed archive size limit exceeded');
   const gzip = /\.(tgz|tar\.gz)$/i.test(absolute);
   if (!gzip && !/\.tar$/i.test(absolute)) throw new Error('Archive extension must be .tar, .tgz or .tar.gz');
   const handle = await open(absolute, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
@@ -190,7 +194,7 @@ export async function inspectTarArchive(filename, options = {}) {
     if (!ended) throw new Error('Tar archive did not terminate cleanly');
     return { path: absolute, compressedBytes: Number(before.size), sha256: hash.digest('hex'),
       entries, files, directories, links, expandedBytes: totalBytes, format: gzip ? 'tar+gzip' : 'tar',
-      limits: { maxEntries, maxFileBytes, maxTotalBytes }, valid: true };
+      limits: { maxEntries, maxFileBytes, maxTotalBytes, maxCompressedBytes }, valid: true };
   } catch (error) {
     throw error;
   } finally { await handle.close(); }
