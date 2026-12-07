@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "test:ci": "node --check src/core.js && node --check src/cli.js && node --check src/provenance.js && node --check src/architecture.js && node --check src/security.js && node --check src/dependency-intelligence.js && node --check src/artifact-integrity.js && node --check src/cross-manager-artifact-integrity.js && node --test",
+    "test:ci": "node --check src/core.js && node --check src/cli.js && node --check src/provenance.js && node --check src/architecture.js && node --check src/security.js && node --check src/dependency-intelligence.js && node --check src/artifact-integrity.js && node --check src/cross-manager-artifact-integrity.js && node --check src/archive-audit.js && node --test",
     "vsa": "node src/cli.js"
   },
   "license": "Apache-2.0"

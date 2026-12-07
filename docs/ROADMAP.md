@@ -81,6 +81,7 @@ Implemented prototype scope:
 - Machine-readable vsa-dependency-intelligence-report/v1 output and dependency-intel CLI command.
 - Local npm `file:` tarball verification against strongest supported SHA-256/SHA-384/SHA-512 SRI metadata.
 - Local pnpm v6/v9 and Yarn Classic v1 tarball verification against SRI metadata using bounded streaming hashes, path containment and file identity checks.
+- Non-extracting TAR/TGZ structural audit: header checksums, member path traversal, duplicate paths, link targets, unsupported special files, truncation, and configurable entry/expanded-size limits.
 - Machine-readable npm and cross-manager artifact integrity evidence with dedicated CLI commands.
 
 Not yet implemented: pnpm v13 experimental format, full YAML/Yarn grammar support, workspace protocol resolution, Yarn Berry cache-archive verification, pnpm v13 experimental format, signed security-audit evidence, complete peer placement/peer-set validation, full npm-semver compatibility, OSV event schema, or proof of exploitability. The evaluator supports a documented subset and is not a drop-in replacement for npm semver.

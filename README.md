@@ -147,6 +147,7 @@ Start with the [Concept Index](docs/CONCEPT-INDEX.md), then review:
 - [Security & Supply Chain Verification](docs/SECURITY-SUPPLY-CHAIN.md)
 - [Local Package Artifact Integrity](docs/ARTIFACT-INTEGRITY.md)
 - [Cross-Manager Local Artifact Integrity](docs/CROSS-MANAGER-ARTIFACT-INTEGRITY.md)
+- [Archive Structural Audit](docs/ARCHIVE-AUDIT.md)
 - [Cryptographic Trust Layer](docs/CRYPTOGRAPHIC-TRUST.md)
 - [Evidence Model](docs/EVIDENCE_MODEL.md)
 - [Threat Model](docs/THREAT_MODEL.md)
@@ -180,7 +181,7 @@ The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format.
 | v0.4 | Build invocation, materials, artifacts, npm dependency evidence and SBOM adapters | Implemented prototype |
 | v0.5 | Streaming artifact hashing and deterministic comparison of independent build records | Implemented prototype |
 | v0.6 | Declarative architecture policy and dependency graph verification | Implemented prototype |\n| v0.7 | Security and software supply-chain verification | Implemented prototype |
-| v0.8 | Multi-manager dependency intelligence and local artifact integrity | In progress |
+| v0.8 | Multi-manager dependency intelligence, local artifact integrity and archive structural audit | In progress |
 | v1.0 | Portable independent verifier, conformance suite, audited format specification | Planned |
 
 ## Research principles

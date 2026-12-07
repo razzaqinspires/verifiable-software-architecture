@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 — Archive Structural Audit
+
+- Added non-extracting TAR/TGZ inspection with header checksum validation.
+- Added rejection of absolute/traversal paths, duplicate members, unsafe symlink/hardlink targets and special device entries.
+- Added truncation and end-marker checks plus entry, per-file and expanded-size limits.
+- Added `archive-audit` CLI and `vsa-archive-audit/v1` evidence report.
+- Added regression tests for valid TAR/TGZ, malformed headers, path traversal, links, duplicate members and size limits.
+
+# Changelog
+
 ## 0.8.0 — Cross-Manager Local Artifact Integrity
 
 - Added offline local tarball verification for pnpm lockfile v6/v9 and Yarn Classic v1.

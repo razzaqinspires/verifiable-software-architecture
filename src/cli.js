@@ -12,6 +12,7 @@ import { verifyArchitecture } from './architecture.js';
 import { auditSupplyChain } from './security.js';
 import { verifyLocalPackageArtifacts } from './artifact-integrity.js';
 import { verifyCrossManagerArtifacts } from './cross-manager-artifact-integrity.js';
+import { auditArchives } from './archive-audit.js';
 import {
   analyzeNpmDependencyGraph, analyzePnpmLockfile, analyzeYarnLockfile, evaluateAdvisories,
 } from './dependency-intelligence.js';
@@ -171,6 +172,14 @@ try {
     const summary = result.report.summary;
     console.log(summary.evaluation === 'no-local-artifacts' ? 'NO LOCAL TARBALLS FOUND' : summary.passed ? 'CROSS-MANAGER ARTIFACT INTEGRITY PASSED' : 'CROSS-MANAGER ARTIFACT INTEGRITY FAILED');
     console.log('Package manager: ' + result.report.packageManager + '\nLocal artifacts: ' + summary.localArtifacts + '\nVerified: ' + summary.verified + '\nMismatches: ' + summary.mismatch + '\nMissing integrity: ' + summary.missingIntegrity + '\nUnavailable: ' + summary.unavailable + '\nUnsafe paths: ' + summary.unsafePath + '\nOther errors: ' + (summary.malformedIntegrity + summary.unsupportedIntegrity + summary.verificationErrors));
+    console.log('Report: ' + result.destination);
+    if (!summary.passed) process.exitCode = 1;
+  } else if (command === 'archive-audit') {
+    const result = await auditArchives(directory, options.artifact ?? [], { out: options.out });
+    const summary = result.report.summary;
+    console.log(summary.passed ? 'ARCHIVE AUDIT PASSED' : 'ARCHIVE AUDIT FAILED');
+    console.log('Archives: ' + summary.artifacts + '\\nValid: ' + summary.valid + '\\nFailed: ' + summary.failed);
+    for (const item of result.report.artifacts) console.log(item.status.toUpperCase() + ': ' + item.artifact + (item.error ? ' — ' + item.error : ''));
     console.log('Report: ' + result.destination);
     if (!summary.passed) process.exitCode = 1;
   } else if (command === 'dependency-intel') {
