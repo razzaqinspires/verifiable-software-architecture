@@ -48,6 +48,8 @@ function usage() {
     '  dependency-intel [directory] [--lockfile path] [--advisories path] [--out .vsa/dependency-intelligence.json]\n' +
     '  artifact-integrity [directory] [--lockfile package-lock.json] [--out .vsa/artifact-integrity.json]\n' +
     '  cross-artifact-integrity [directory] --lockfile pnpm-lock.yaml|yarn.lock [--out .vsa/cross-manager-artifact-integrity.json]\n' +
+    '  bundle-evidence [directory] --evidence .vsa/report.json [--evidence .vsa/other.json] [--out .vsa/evidence-bundle.json]\n' +
+    '  verify-evidence-bundle [directory] [--bundle .vsa/evidence-bundle.json]\n' +
     '  attest [directory]\n  verify [directory]\n' +
     '  keygen [directory] [--out .vsa/keys]\n' +
     '  sign [directory] --private-key <path> [--out .vsa/signed-attestation.json]\n' +
