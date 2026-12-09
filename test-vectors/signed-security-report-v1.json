@@ -1,0 +1,19 @@
+{
+  "format": "vsa-conformance-vectors/v1",
+  "purpose": "Behavioral test vector catalogue. Runtime tests construct fresh Ed25519 keys and exact-byte envelopes; no production private key is included.",
+  "positive": [
+    { "id": "VSA-SR-POS-001", "name": "valid envelope, embedded report and trusted key", "expected": "accept" },
+    { "id": "VSA-SR-POS-002", "name": "same envelope verified in a separate directory without original project files", "expected": "accept" },
+    { "id": "VSA-SR-POS-003", "name": "independent signer and independent verifier agree on Ed25519 payload", "expected": "accept" }
+  ],
+  "negative": [
+    { "id": "VSA-SR-NEG-001", "name": "one-byte signature mutation", "expected": "reject" },
+    { "id": "VSA-SR-NEG-002", "name": "payload report field mutation without resigning", "expected": "reject" },
+    { "id": "VSA-SR-NEG-003", "name": "embedded reportBytes mutation", "expected": "reject" },
+    { "id": "VSA-SR-NEG-004", "name": "report digest mismatch", "expected": "reject" },
+    { "id": "VSA-SR-NEG-005", "name": "wrong trusted public key", "expected": "reject" },
+    { "id": "VSA-SR-NEG-006", "name": "unsupported envelope field or format", "expected": "reject" },
+    { "id": "VSA-SR-NEG-007", "name": "external report changed after signing", "expected": "reject when --report is supplied" },
+    { "id": "VSA-SR-NEG-008", "name": "non-canonical base64 signature", "expected": "reject" }
+  ]
+}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 — Independent verification and conformance milestone
+
+- Added standalone Ed25519 signed-security-report verifier with no imports from the production source tree.
+- Added JSON Schema for the signed report envelope and v1 security report payload.
+- Documented canonical JSON serialization, domain separation, exact-byte binding, key fingerprinting and trust assumptions.
+- Added positive/negative conformance vector catalogue.
+- Added cross-implementation signature interoperability tests and portable evidence verification tests.
+- Added tamper tests for signature, payload, embedded report bytes, digest, format, trusted key and external report drift.
+- Added Node.js 22/24 CI syntax and test coverage.
+
 ## v0.8.0 — Signed Security Evidence
 
 - Added Ed25519 signing and verification for `vsa-security-report/v1` reports.

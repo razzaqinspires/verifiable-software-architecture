@@ -96,3 +96,18 @@ Exit criteria:
 - Security review of key handling and filesystem collection.
 - Interoperability tests against supported SBOM and attestation standards.
 - Clear claim matrix showing implemented, tested and explicitly unsupported capabilities.
+
+
+## v0.8 — Independent Verification & Conformance Suite
+
+Implemented initial conformance milestone:
+- Standalone signed-security-report verifier in \`tools/independent-verifier/\`, with no imports from the production \`src/\` tree.
+- Formal JSON Schema for the complete \`vsa-signed-security-report/v1\` envelope and the current \`vsa-security-report/v1\` report fields.
+- Normative canonical JSON, domain separation, Ed25519 signature, key fingerprint and exact report-byte binding rules.
+- Positive and negative vector catalogue.
+- Cross-implementation tests: production signer -> standalone verifier, and independent signature construction -> production verifier.
+- Portability test that copies only the signed envelope and trusted public key into a separate directory and verifies without the original project report file.
+- Manipulation tests for signature, payload, report bytes, digest, format, trusted key and external report drift.
+- Node.js 22/24 CI coverage.
+
+Scope boundary: this suite currently conforms only to the VSA signed security-report v1 profile. It does not claim conformance to SLSA, in-toto, DSSE, SPDX or CycloneDX signature profiles. Public-key authenticity remains an out-of-band trust decision; the portable verifier does not yet consume the local VSA trust store or revocation state.

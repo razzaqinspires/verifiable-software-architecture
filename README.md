@@ -207,3 +207,16 @@ The acronym VSA is also used by SLSA for Verification Summary Attestation. This 
 - Third-party materials retain their original licenses and notices.
 
 Copyright © 2026 Arifi Razzaq. See [NOTICE](NOTICE).
+
+
+## Independent verification & conformance
+
+VSA now includes a standalone verifier for signed security-report evidence. It is intentionally isolated from the production implementation and can verify a copied envelope using only the envelope and an independently trusted public key:
+
+\`\`\`sh
+node tools/independent-verifier/verify-signed-security-report.js \\
+  --envelope evidence.json \\
+  --public-key trusted-public.pem
+\`\`\`
+
+Add \`--report path/to/security-report.json\` to also compare the current external report bytes with the signed digest. See [Independent Verification & Conformance Suite](docs/INDEPENDENT-VERIFICATION.md), the [JSON Schema](schemas/vsa-signed-security-report-v1.schema.json), and [test vectors](test-vectors/signed-security-report-v1.json). Run \`npm run verify:independent -- --envelope ... --public-key ...\` for the standalone verifier, or \`npm test\` for cross-implementation and tamper tests.
