@@ -1,13 +1,13 @@
 # Verifiable Software Architecture (VSA)
 
-**An independent research engine for verifiable software integrity, build provenance, dependency evidence, and architecture policy research.**
+**An independent research engine for verifiable software integrity, build provenance, dependency evidence, architecture policy, and evidence-bundle integrity.**
 
-> **Release:** v0.8.0 — Advanced Dependency Intelligence (in progress)  
+ > **Release:** v0.9.0 development — Evidence Integrity Bundle (in progress)  
 > **Maturity:** Experimental research prototype; not production security certification software.
 
 VSA produces locally verifiable evidence about source trees, build invocations, inputs, dependencies, output artifacts, and architecture constraints. The core uses Node.js built-in APIs and has no runtime external dependencies. It requires no AI provider or hosted verification service.
 
-## What v0.8 adds
+## What v0.9 adds (in progress)\n\n- Unified evidence integrity manifests for selected VSA reports using exact-file SHA-256 digests.\n- Detection of changed, missing, unsupported, or unsafe evidence files.\n- Explicit evidence format allowlist and deterministic path ordering.\n- Atomic manifest output under `.vsa/`; no runtime dependencies.\n\nSee [Evidence Integrity Bundle](docs/EVIDENCE-BUNDLE.md) for scope and limitations.\n\n## What v0.8 adds
 
 - Deterministic dependency graphs from npm package-lock v2/v3, pnpm lockfile v6/v9, Yarn Classic v1 and Yarn Berry lockfiles.
 - Runtime, optional and peer dependency relationship evidence where present in the source lockfile.
@@ -130,7 +130,7 @@ Provenance verification is a separate check. It re-measures every recorded mater
 | sbom-cyclonedx [directory] | Export dependency evidence as CycloneDX 1.5 JSON |
 | sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON |
 | architecture-check [directory] | Evaluate module boundaries and dependency policy |
-| dependency-intel [directory] | Build normalized npm/pnpm/Yarn dependency graph and evaluate an optional offline advisory feed |
+| bundle-evidence [directory] | Create a SHA-256 manifest for selected VSA evidence files |\n| verify-evidence-bundle [directory] | Verify evidence files against a bundle manifest |\n| dependency-intel [directory] | Build normalized npm/pnpm/Yarn dependency graph and evaluate an optional offline advisory feed |
 | artifact-integrity [directory] | Verify local npm file: tarball bytes against lockfile SRI metadata |
 | security-audit [directory] | Audit npm lockfile evidence against security policy |
 
