@@ -157,7 +157,7 @@ The bundle checks exact file bytes and recognized format identifiers. It does no
 | architecture-check [directory] | Evaluate module boundaries and dependency policy |
 | bundle-evidence [directory] | Create a SHA-256 manifest for selected VSA evidence files |
 | verify-evidence-bundle [directory] | Verify evidence files against a bundle manifest |
-| bundle-evidence [directory] | Create a SHA-256 manifest for selected VSA evidence files |\n| verify-evidence-bundle [directory] | Verify evidence files against a bundle manifest |\n| dependency-intel [directory] | Build normalized npm/pnpm/Yarn dependency graph and evaluate an optional offline advisory feed |
+| dependency-intel [directory] | Build normalized npm/pnpm/Yarn dependency graph and evaluate an optional offline advisory feed |
 | artifact-integrity [directory] | Verify local npm file: tarball bytes against lockfile SRI metadata |
 | security-audit [directory] | Audit npm lockfile evidence against security policy |
 
