@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — Runtime compatibility validation
+
+- Expanded the GitHub Actions CI matrix from Node.js 22/24 to Node.js 22/24/26.
+- Kept Node.js 22 as the declared minimum runtime; Node.js 26 is an additional compatibility target, not a new minimum.
+- Updated the compatibility documentation to reflect the tested runtime matrix.
+
+
 ## 0.8.0 — Independent verification and conformance milestone
 
 - Added standalone Ed25519 signed-security-report verifier with no imports from the production source tree.

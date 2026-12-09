@@ -14,6 +14,7 @@ import { signSecurityReport, verifySecurityReport } from './signed-security-repo
 import { verifyLocalPackageArtifacts } from './artifact-integrity.js';
 import { verifyCrossManagerArtifacts } from './cross-manager-artifact-integrity.js';
 import { auditArchives } from './archive-audit.js';
+import { createEvidenceBundle, verifyEvidenceBundle } from './evidence-bundle.js';
 import {
   analyzeNpmDependencyGraph, analyzePnpmLockfile, analyzeYarnLockfile, evaluateAdvisories,
 } from './dependency-intelligence.js';
@@ -29,9 +30,9 @@ function parseOptions(values) {
       const name = value.slice(2);
       const next = values[index + 1];
       if (!next || next.startsWith('--')) throw new Error('Missing value for --' + name);
-      if (name === 'artifact') {
-        options.artifact ??= [];
-        options.artifact.push(next);
+      if (name === 'artifact' || name === 'evidence') {
+        options[name] ??= [];
+        options[name].push(next);
       } else {
         if (options[name] !== undefined) throw new Error('Duplicate option: --' + name);
         options[name] = next;
@@ -43,10 +44,12 @@ function parseOptions(values) {
 }
 
 function usage() {
-  console.log('VSA Engine 0.8.0-dev\n\nCommands:\n' +
+  console.log('VSA Engine 0.9.0-dev\n\nCommands:\n' +
     '  dependency-intel [directory] [--lockfile path] [--advisories path] [--out .vsa/dependency-intelligence.json]\n' +
     '  artifact-integrity [directory] [--lockfile package-lock.json] [--out .vsa/artifact-integrity.json]\n' +
     '  cross-artifact-integrity [directory] --lockfile pnpm-lock.yaml|yarn.lock [--out .vsa/cross-manager-artifact-integrity.json]\n' +
+    '  bundle-evidence [directory] --evidence .vsa/report.json [--evidence .vsa/other.json] [--out .vsa/evidence-bundle.json]\n' +
+    '  verify-evidence-bundle [directory] [--bundle .vsa/evidence-bundle.json]\n' +
     '  attest [directory]\n  verify [directory]\n' +
     '  keygen [directory] [--out .vsa/keys]\n' +
     '  sign [directory] --private-key <path> [--out .vsa/signed-attestation.json]\n' +
@@ -265,6 +268,17 @@ try {
     const result = await verifySecurityReport(directory, { signedReport: options['signed-report'], report: options.report, trustedKey: options['trusted-key'] });
     console.log(result.valid ? 'SIGNED SECURITY REPORT VERIFIED' : 'SIGNED SECURITY REPORT FAILED');
     console.log('Signature: ' + (result.signatureValid ? 'VALID' : 'INVALID') + '\\nCurrent report: ' + (result.reportMatches ? 'MATCH' : 'MISMATCH') + '\\nKey ID: ' + result.keyId + '\\nReport SHA-256: ' + result.reportSha256);
+    if (!result.valid) process.exitCode = 1;
+  } else if (command === 'bundle-evidence') {
+    const result = await createEvidenceBundle(directory, options.evidence ?? [], { out: options.out });
+    console.log('EVIDENCE BUNDLE CREATED');
+    console.log('Evidence files: ' + result.bundle.entries.length + '\\nManifest: ' + result.destination);
+    for (const entry of result.bundle.entries) console.log(entry.sha256 + '  ' + entry.path + ' (' + entry.format + ')');
+  } else if (command === 'verify-evidence-bundle') {
+    const result = await verifyEvidenceBundle(directory, { bundle: options.bundle });
+    console.log(result.valid ? 'EVIDENCE BUNDLE VERIFIED' : 'EVIDENCE BUNDLE VERIFICATION FAILED');
+    console.log('Entries: ' + result.summary.entries + '\\nVerified: ' + result.summary.verified + '\\nChanged: ' + result.summary.mismatch + '\\nMissing: ' + result.summary.missing + '\\nErrors: ' + result.summary.errors);
+    for (const entry of result.entries) if (entry.status !== 'verified') console.log('[' + entry.status.toUpperCase() + '] ' + entry.path + (entry.error ? ' — ' + entry.error : ''));
     if (!result.valid) process.exitCode = 1;
   } else if (command === 'sbom-spdx') {
     const input = path.resolve(directory, options.provenance ?? '.vsa/provenance.json');

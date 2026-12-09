@@ -1,7 +1,7 @@
 {
   "name": "vsa-engine",
   "version": "0.8.0",
-  "description": "Independent source integrity, provenance, reproducible builds, architecture policy, and advanced dependency intelligence.",
+  "description": "Independent source integrity, provenance, architecture policy, dependency intelligence, and evidence integrity verification.",
   "type": "module",
   "private": false,
   "engines": {
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "test:ci": "node --check src/core.js && node --check src/cli.js && node --check src/provenance.js && node --check src/architecture.js && node --check src/security.js && node --check src/signed-security-report.js && node --check src/dependency-intelligence.js && node --check src/artifact-integrity.js && node --check src/cross-manager-artifact-integrity.js && node --check src/archive-audit.js && node --check tools/independent-verifier/verify-signed-security-report.js && node --test",
+    "test:ci": "node --check src/core.js && node --check src/cli.js && node --check src/provenance.js && node --check src/architecture.js && node --check src/security.js && node --check src/signed-security-report.js && node --check src/dependency-intelligence.js && node --check src/artifact-integrity.js && node --check src/cross-manager-artifact-integrity.js && node --check src/archive-audit.js && node --check src/evidence-bundle.js && node --check tools/independent-verifier/verify-signed-security-report.js && node --test",
     "verify:independent": "node tools/independent-verifier/verify-signed-security-report.js"
   },
   "license": "Apache-2.0"

@@ -1,11 +1,20 @@
 # Verifiable Software Architecture (VSA)
 
-**An independent research engine for verifiable software integrity, build provenance, dependency evidence, and architecture policy research.**
+**An independent research engine for verifiable software integrity, build provenance, dependency evidence, architecture policy, and evidence-bundle integrity.**
 
-> **Release:** v0.8.0 — Advanced Dependency Intelligence (in progress)  
+> **Release:** v0.9.0 development — Evidence Integrity Bundle (in progress)  
 > **Maturity:** Experimental research prototype; not production security certification software.
 
 VSA produces locally verifiable evidence about source trees, build invocations, inputs, dependencies, output artifacts, and architecture constraints. The core uses Node.js built-in APIs and has no runtime external dependencies. It requires no AI provider or hosted verification service.
+
+## What v0.9 adds (in progress)
+
+- Unified evidence integrity manifests for selected VSA reports using exact-file SHA-256 digests.
+- Detection of changed, missing, unsupported, or unsafe evidence files.
+- Explicit evidence format allowlist and deterministic path ordering.
+- Atomic manifest output under `.vsa/`; no runtime dependencies.
+
+See [Evidence Integrity Bundle](docs/EVIDENCE-BUNDLE.md) for scope and limitations.
 
 ## What v0.8 adds
 
@@ -112,6 +121,22 @@ A successful signed source verification requires a valid source-attestation sche
 
 Provenance verification is a separate check. It re-measures every recorded material and artifact and requires the original build exit status to be successful. V0.4 provenance is unsigned and does not independently authenticate the recorder or record author.
 
+## Evidence integrity bundle
+
+Create a manifest from previously generated evidence files (repeat `--evidence` for each input):
+
+```sh
+node src/cli.js bundle-evidence . --evidence .vsa/security-report.json --evidence .vsa/architecture-report.json
+```
+
+Verify every listed file against the manifest:
+
+```sh
+node src/cli.js verify-evidence-bundle .
+```
+
+The bundle checks exact file bytes and recognized format identifiers. It does not re-run the underlying audits, authenticate the evidence producer, or sign the bundle.
+
 ## Commands
 
 | Command | Purpose |
@@ -130,6 +155,8 @@ Provenance verification is a separate check. It re-measures every recorded mater
 | sbom-cyclonedx [directory] | Export dependency evidence as CycloneDX 1.5 JSON |
 | sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON |
 | architecture-check [directory] | Evaluate module boundaries and dependency policy |
+| bundle-evidence [directory] | Create a SHA-256 manifest for selected VSA evidence files |
+| verify-evidence-bundle [directory] | Verify evidence files against a bundle manifest |
 | dependency-intel [directory] | Build normalized npm/pnpm/Yarn dependency graph and evaluate an optional offline advisory feed |
 | artifact-integrity [directory] | Verify local npm file: tarball bytes against lockfile SRI metadata |
 | security-audit [directory] | Audit npm lockfile evidence against security policy |
@@ -171,7 +198,7 @@ Filesystem collection is not a race-free snapshot. There is no build sandboxing,
 
 ## Compatibility
 
-The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format. The v0.2 signer signs only the stricter vsa-attestation/v2 source format. V0.4 build provenance uses a separate versioned schema and does not alter the signed source-attestation format.
+The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format. The v0.2 signer signs only the stricter vsa-attestation/v2 source format. V0.4 build provenance uses a separate versioned schema and does not alter the signed source-attestation format. The declared runtime minimum is Node.js 22; the CI matrix tests Node.js 22, 24 and 26.
 
 ## Research roadmap
 
@@ -182,7 +209,8 @@ The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format.
 | v0.3 | Local trust store, key registration and revocation | Implemented |
 | v0.4 | Build invocation, materials, artifacts, npm dependency evidence and SBOM adapters | Implemented prototype |
 | v0.5 | Streaming artifact hashing and deterministic comparison of independent build records | Implemented prototype |
-| v0.6 | Declarative architecture policy and dependency graph verification | Implemented prototype |\n| v0.7 | Security and software supply-chain verification | Implemented prototype |
+| v0.6 | Declarative architecture policy and dependency graph verification | Implemented prototype |
+| v0.7 | Security and software supply-chain verification | Implemented prototype |
 | v0.8 | Multi-manager dependency intelligence, local artifact integrity and archive structural audit | In progress |
 | v1.0 | Portable independent verifier, conformance suite, audited format specification | Planned |
 
