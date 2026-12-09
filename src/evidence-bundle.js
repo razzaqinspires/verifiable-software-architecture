@@ -143,7 +143,7 @@ export async function createEvidenceBundle(directory, evidencePaths, options = {
   return { bundle, destination };
 }
 
-function validateBundle(bundle) {
+function validateBundle(bundle, bundlePath) {
   exactKeys(bundle, ['format', 'hashSpec', 'entries'], 'Evidence bundle');
   if (bundle.format !== EVIDENCE_BUNDLE_FORMAT || bundle.hashSpec !== EVIDENCE_HASH_SPEC) {
     throw new Error('Unsupported evidence bundle format or hash specification');
@@ -155,7 +155,7 @@ function validateBundle(bundle) {
     const entry = bundle.entries[index];
     exactKeys(entry, ['path', 'format', 'size', 'sha256'], 'Evidence bundle entry ' + index);
     safeRelative(entry.path, 'Evidence bundle entry path');
-    if (entry.path === '.vsa/evidence-bundle.json') throw new Error('Evidence bundle cannot include itself');
+    if (entry.path === bundlePath) throw new Error('Evidence bundle cannot include itself');
     if (seen.has(entry.path)) throw new Error('Evidence bundle contains duplicate paths');
     seen.add(entry.path);
     if (index > 0 && compareUtf8(previous, entry.path) >= 0) throw new Error('Evidence bundle entries must be strictly sorted by UTF-8 path bytes');
@@ -176,7 +176,7 @@ export async function verifyEvidenceBundle(directory, options = {}) {
   } catch (error) {
     throw new Error('Evidence bundle is not valid JSON: ' + error.message);
   }
-  validateBundle(bundle);
+  validateBundle(bundle, bundlePath);
   const results = [];
   for (const entry of bundle.entries) {
     try {
