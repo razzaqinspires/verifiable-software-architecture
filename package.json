@@ -1,7 +1,7 @@
 {
   "name": "vsa-engine",
   "version": "0.8.0",
-  "description": "Independent source integrity, provenance, reproducible builds, architecture policy, and advanced dependency intelligence.",
+  "description": "Independent source integrity, provenance, architecture policy, dependency intelligence, and evidence integrity verification.",
   "type": "module",
   "private": false,
   "engines": {
