@@ -62,7 +62,7 @@ test('rejects duplicate paths and self-inclusion', async (t) => {
   const root = await fixture(t);
   await writeFile(path.join(root, '.vsa/security.json'), JSON.stringify({ format: 'vsa-security-report/v1' }));
   await assert.rejects(() => createEvidenceBundle(root, ['.vsa/security.json', '.vsa/security.json']), /Duplicate evidence path/);
-  await assert.rejects(() => createEvidenceBundle(root, ['.vsa/evidence-bundle.json']), /ENOENT|no such file/i);
+  await assert.rejects(() => createEvidenceBundle(root, ['.vsa/evidence-bundle.json']), /cannot include its own output/);
 });
 
 test('rejects malformed or tampered bundle metadata', async (t) => {
