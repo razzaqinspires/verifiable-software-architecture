@@ -7,7 +7,16 @@
 
 VSA produces locally verifiable evidence about source trees, build invocations, inputs, dependencies, output artifacts, and architecture constraints. The core uses Node.js built-in APIs and has no runtime external dependencies. It requires no AI provider or hosted verification service.
 
-## What v0.9 adds (in progress)\n\n- Unified evidence integrity manifests for selected VSA reports using exact-file SHA-256 digests.\n- Detection of changed, missing, unsupported, or unsafe evidence files.\n- Explicit evidence format allowlist and deterministic path ordering.\n- Atomic manifest output under `.vsa/`; no runtime dependencies.\n\nSee [Evidence Integrity Bundle](docs/EVIDENCE-BUNDLE.md) for scope and limitations.\n\n## What v0.8 adds
+## What v0.9 adds (in progress)
+
+- Unified evidence integrity manifests for selected VSA reports using exact-file SHA-256 digests.
+- Detection of changed, missing, unsupported, or unsafe evidence files.
+- Explicit evidence format allowlist and deterministic path ordering.
+- Atomic manifest output under `.vsa/`; no runtime dependencies.
+
+See [Evidence Integrity Bundle](docs/EVIDENCE-BUNDLE.md) for scope and limitations.
+
+## What v0.8 adds
 
 - Deterministic dependency graphs from npm package-lock v2/v3, pnpm lockfile v6/v9, Yarn Classic v1 and Yarn Berry lockfiles.
 - Runtime, optional and peer dependency relationship evidence where present in the source lockfile.
@@ -112,6 +121,22 @@ A successful signed source verification requires a valid source-attestation sche
 
 Provenance verification is a separate check. It re-measures every recorded material and artifact and requires the original build exit status to be successful. V0.4 provenance is unsigned and does not independently authenticate the recorder or record author.
 
+## Evidence integrity bundle
+
+Create a manifest from previously generated evidence files (repeat `--evidence` for each input):
+
+```sh
+node src/cli.js bundle-evidence . --evidence .vsa/security-report.json --evidence .vsa/architecture-report.json
+```
+
+Verify every listed file against the manifest:
+
+```sh
+node src/cli.js verify-evidence-bundle .
+```
+
+The bundle checks exact file bytes and recognized format identifiers. It does not re-run the underlying audits, authenticate the evidence producer, or sign the bundle.
+
 ## Commands
 
 | Command | Purpose |
@@ -130,6 +155,8 @@ Provenance verification is a separate check. It re-measures every recorded mater
 | sbom-cyclonedx [directory] | Export dependency evidence as CycloneDX 1.5 JSON |
 | sbom-spdx [directory] | Export dependency evidence as SPDX 2.3 JSON |
 | architecture-check [directory] | Evaluate module boundaries and dependency policy |
+| bundle-evidence [directory] | Create a SHA-256 manifest for selected VSA evidence files |
+| verify-evidence-bundle [directory] | Verify evidence files against a bundle manifest |
 | bundle-evidence [directory] | Create a SHA-256 manifest for selected VSA evidence files |\n| verify-evidence-bundle [directory] | Verify evidence files against a bundle manifest |\n| dependency-intel [directory] | Build normalized npm/pnpm/Yarn dependency graph and evaluate an optional offline advisory feed |
 | artifact-integrity [directory] | Verify local npm file: tarball bytes against lockfile SRI metadata |
 | security-audit [directory] | Audit npm lockfile evidence against security policy |
@@ -182,7 +209,8 @@ The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format.
 | v0.3 | Local trust store, key registration and revocation | Implemented |
 | v0.4 | Build invocation, materials, artifacts, npm dependency evidence and SBOM adapters | Implemented prototype |
 | v0.5 | Streaming artifact hashing and deterministic comparison of independent build records | Implemented prototype |
-| v0.6 | Declarative architecture policy and dependency graph verification | Implemented prototype |\n| v0.7 | Security and software supply-chain verification | Implemented prototype |
+| v0.6 | Declarative architecture policy and dependency graph verification | Implemented prototype |
+| v0.7 | Security and software supply-chain verification | Implemented prototype |
 | v0.8 | Multi-manager dependency intelligence, local artifact integrity and archive structural audit | In progress |
 | v1.0 | Portable independent verifier, conformance suite, audited format specification | Planned |
 
