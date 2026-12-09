@@ -2,7 +2,7 @@
 
 **An independent research engine for verifiable software integrity, build provenance, dependency evidence, architecture policy, and evidence-bundle integrity.**
 
- > **Release:** v0.9.0 development — Evidence Integrity Bundle (in progress)  
+> **Release:** v0.9.0 development — Evidence Integrity Bundle (in progress)  
 > **Maturity:** Experimental research prototype; not production security certification software.
 
 VSA produces locally verifiable evidence about source trees, build invocations, inputs, dependencies, output artifacts, and architecture constraints. The core uses Node.js built-in APIs and has no runtime external dependencies. It requires no AI provider or hosted verification service.
