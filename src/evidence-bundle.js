@@ -48,6 +48,8 @@ function inside(parent, target) {
 
 async function evidenceRootFor(root) {
   const directory = path.join(root, '.vsa');
+  const directoryInfo = await lstat(directory);
+  if (directoryInfo.isSymbolicLink() || !directoryInfo.isDirectory()) throw new Error('.vsa must be a regular directory, not a symlink');
   const realEvidenceRoot = await realpath(directory);
   if (!inside(root, realEvidenceRoot)) throw new Error('.vsa evidence directory resolves outside project root');
   return realEvidenceRoot;
