@@ -31,8 +31,8 @@ function parseOptions(values) {
       const next = values[index + 1];
       if (!next || next.startsWith('--')) throw new Error('Missing value for --' + name);
       if (name === 'artifact' || name === 'evidence') {
-        options.artifact ??= [];
-        options.artifact.push(next);
+        options[name] ??= [];
+        options[name].push(next);
       } else {
         if (options[name] !== undefined) throw new Error('Duplicate option: --' + name);
         options[name] = next;
@@ -44,7 +44,7 @@ function parseOptions(values) {
 }
 
 function usage() {
-  console.log('VSA Engine 0.8.0-dev\n\nCommands:\n' +
+  console.log('VSA Engine 0.9.0-dev\n\nCommands:\n' +
     '  dependency-intel [directory] [--lockfile path] [--advisories path] [--out .vsa/dependency-intelligence.json]\n' +
     '  artifact-integrity [directory] [--lockfile package-lock.json] [--out .vsa/artifact-integrity.json]\n' +
     '  cross-artifact-integrity [directory] --lockfile pnpm-lock.yaml|yarn.lock [--out .vsa/cross-manager-artifact-integrity.json]\n' +
