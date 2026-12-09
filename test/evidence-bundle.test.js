@@ -73,5 +73,7 @@ test('rejects malformed or tampered bundle metadata', async (t) => {
   const bundle = JSON.parse(await readFile(file, 'utf8'));
   bundle.entries[0].sha256 = '0'.repeat(64);
   await writeFile(file, JSON.stringify(bundle));
-  await assert.rejects(() => verifyEvidenceBundle(root), /./);
+  const result = await verifyEvidenceBundle(root);
+  assert.equal(result.valid, false);
+  assert.equal(result.summary.mismatch, 1);
 });
