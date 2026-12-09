@@ -171,7 +171,7 @@ Filesystem collection is not a race-free snapshot. There is no build sandboxing,
 
 ## Compatibility
 
-The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format. The v0.2 signer signs only the stricter vsa-attestation/v2 source format. V0.4 build provenance uses a separate versioned schema and does not alter the signed source-attestation format.
+The unsigned verifier continues to accept legacy v0.1 vsa-attestation/v1 format. The v0.2 signer signs only the stricter vsa-attestation/v2 source format. V0.4 build provenance uses a separate versioned schema and does not alter the signed source-attestation format. The declared runtime minimum is Node.js 22; the CI matrix tests Node.js 22, 24 and 26.
 
 ## Research roadmap
 
